@@ -16,6 +16,7 @@
     resolvido: { rotulo: "Resolvido", ordem: 4 },
     improcedente: { rotulo: "Improcedente", ordem: 5 },
   };
+  const ICONES = { nao_respondido: "🔔", enviado: "⏳", sem_notificacao: "📭", com_pendencia: "⚠️", resolvido: "✅", improcedente: "❌" };
   const ROTULO_MOTIVO = { inicial: "inicial", reenvio: "reenvio", escalonamento: "escalonamento" };
 
   // ---------- Estado ----------
@@ -167,6 +168,7 @@
       return;
     }
     $("usuario").textContent = eu.nome + " (" + papel.nome + ")";
+    $("saudacao").textContent = saudacao(eu.nome);
     $("btn-envio").hidden = !papel.pode_subir_arquivo;
     $("btn-estrutura").hidden = !papel.pode_subir_arquivo;
     if (!papel.pode_subir_arquivo) { fecharEnvio(); fecharEstrutura(); }
@@ -196,6 +198,15 @@
     } finally {
       btn.disabled = false;
     }
+  }
+
+  // "Bom dia, Pedin! 👋" (pela hora de Fortaleza)
+  function saudacao(nome) {
+    const h = Number(new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Fortaleza", hour: "2-digit", hour12: false }).format(new Date())) % 24;
+    const periodo = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+    const primeiro = String(nome || "").trim().split(/\s+/)[0] || "";
+    const bonito = primeiro ? primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase() : "";
+    return periodo + (bonito ? ", " + bonito : "") + "! 👋";
   }
 
   // ---------- Formatação ----------
@@ -301,7 +312,9 @@
       const b = el("button", "sit-" + (chave || "todas"));
       b.type = "button";
       b.setAttribute("aria-pressed", String(filtros.situacao === chave));
-      b.append(el("span", "num", String(n)), el("span", "rot", rotulo));
+      const ico = el("span", "ico", chave ? ICONES[chave] : "📋");
+      ico.setAttribute("aria-hidden", "true");
+      b.append(ico, el("span", "num", String(n)), el("span", "rot", rotulo));
       b.addEventListener("click", () => {
         pagina = 1;
         filtros.situacao = filtros.situacao === chave ? "" : chave;
@@ -360,7 +373,8 @@
 
     const tdSit = el("td");
     const info = SITUACOES[r.situacao] || { rotulo: r.situacao };
-    tdSit.appendChild(el("span", "selo s-" + (SITUACOES[r.situacao] ? r.situacao : "sem_notificacao"), info.rotulo));
+    tdSit.appendChild(el("span", "selo s-" + (SITUACOES[r.situacao] ? r.situacao : "sem_notificacao"),
+      (ICONES[r.situacao] ? ICONES[r.situacao] + " " : "") + info.rotulo));
     if (r.ultimo_motivo && r.situacao !== "resolvido" && r.situacao !== "improcedente" && r.situacao !== "com_pendencia") {
       tdSit.append(el("div", "muted", ROTULO_MOTIVO[r.ultimo_motivo] || r.ultimo_motivo));
     }
@@ -803,7 +817,6 @@
   }
 
   // ---------- Tema (automático / claro / escuro) ----------
-  const TEMAS = [["auto", "automático"], ["light", "claro"], ["dark", "escuro"]];
   function temaAtual() {
     try {
       const t = localStorage.getItem("tema");
@@ -816,17 +829,16 @@
     try {
       if (t === "auto") localStorage.removeItem("tema"); else localStorage.setItem("tema", t);
     } catch (_) { /* vale só nesta visita */ }
-    const rotulo = TEMAS.find((x) => x[0] === t)[1];
-    $("btn-tema").textContent = "Tema: " + rotulo;
-  }
-  function alternarTema() {
-    const i = TEMAS.findIndex((x) => x[0] === temaAtual());
-    aplicarTema(TEMAS[(i + 1) % TEMAS.length][0]);
+    for (const b of document.querySelectorAll(".tema button")) {
+      b.setAttribute("aria-pressed", String(b.dataset.tema === t));
+    }
   }
 
   // ---------- Início ----------
   function ligarEventos() {
-    $("btn-tema").addEventListener("click", alternarTema);
+    for (const b of document.querySelectorAll(".tema button")) {
+      b.addEventListener("click", () => aplicarTema(b.dataset.tema));
+    }
     aplicarTema(temaAtual());
     $("btn-estrutura").addEventListener("click", alternarEstrutura);
     $("btn-fechar-est").addEventListener("click", fecharEstrutura);

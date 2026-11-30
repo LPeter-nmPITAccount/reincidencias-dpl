@@ -16,6 +16,7 @@
     <form id="form-login" class="cartao login" autocomplete="on">
       <div class="marca"><span class="raio" aria-hidden="true"></span><span>Reincidências DPL</span></div>
       <h1>Entrar</h1>
+      <p class="muted tagline">Acompanhe as reincidências em tempo real ⚡</p>
       <label for="email">E-mail</label>
       <input id="email" name="email" type="email" autocomplete="username" required>
       <label for="senha">Senha</label>
@@ -40,9 +41,19 @@
       <div class="marca"><span class="raio" aria-hidden="true"></span><span>Reincidências DPL</span></div>
       <div class="topo-direita">
         <span id="usuario" class="muted"></span>
-        <button id="btn-tema" type="button" class="secundario" aria-label="Alternar tema claro, escuro ou automático">Tema: automático</button>
-        <button id="btn-envio" type="button" class="secundario" hidden aria-expanded="false" aria-controls="envio">Enviar ocorrências</button>
-        <button id="btn-estrutura" type="button" class="secundario" hidden aria-expanded="false" aria-controls="estrutura">Enviar estrutura</button>
+        <div class="tema" role="group" aria-label="Tema da página">
+          <button type="button" data-tema="auto" aria-pressed="true" title="Automático (segue o sistema)" aria-label="Tema automático">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+          </button>
+          <button type="button" data-tema="light" aria-pressed="false" title="Claro" aria-label="Tema claro">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          </button>
+          <button type="button" data-tema="dark" aria-pressed="false" title="Escuro" aria-label="Tema escuro">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+        <button id="btn-envio" type="button" class="secundario" hidden aria-expanded="false" aria-controls="envio">📥 Enviar ocorrências</button>
+        <button id="btn-estrutura" type="button" class="secundario" hidden aria-expanded="false" aria-controls="estrutura">👥 Enviar estrutura</button>
         <button id="btn-sair" type="button" class="secundario">Sair</button>
       </div>
     </header>
@@ -52,11 +63,11 @@
         <h1>Acompanhamento</h1>
         <div class="atualiza">
           <span id="atualizado" class="muted" aria-live="polite"></span>
-          <button id="btn-atualizar" type="button" class="secundario">Atualizar</button>
+          <button id="btn-atualizar" type="button" class="secundario">🔄 Atualizar</button>
         </div>
       </div>
 
-      <p class="muted subtitulo">Ocorrências reincidentes e a resposta de cada fiscal. Clique em um cartão para filtrar por situação.</p>
+      <p class="muted subtitulo"><strong id="saudacao"></strong> Ocorrências reincidentes e a resposta de cada fiscal. Clique em um cartão para filtrar por situação.</p>
 
       <section id="envio" class="cartao envio" hidden aria-labelledby="envio-titulo">
         <h2 id="envio-titulo">Enviar arquivo do Único</h2>
@@ -108,15 +119,15 @@
           <select id="f-fiscal"></select>
         </div>
         <label class="check"><input id="f-inativas" type="checkbox"> Incluir OEs que saíram do top</label>
-        <button id="btn-limpar" type="button" class="secundario">Limpar filtros</button>
+        <button id="btn-limpar" type="button" class="secundario">🧹 Limpar filtros</button>
       </section>
 
       <div class="linha-contagem">
         <p id="contagem" class="muted" aria-live="polite"></p>
         <div class="exporta">
           <span id="export-status" class="muted" role="status" aria-live="polite"></span>
-          <button id="btn-csv" type="button" class="secundario">Exportar CSV</button>
-          <button id="btn-xlsx" type="button" class="secundario">Exportar Excel</button>
+          <button id="btn-csv" type="button" class="secundario">📄 Exportar CSV</button>
+          <button id="btn-xlsx" type="button" class="secundario">📊 Exportar Excel</button>
         </div>
       </div>
       <p id="aviso" class="aviso" role="status" hidden></p>
@@ -127,7 +138,7 @@
           <tbody id="corpo"></tbody>
         </table>
       </div>
-      <p id="vazio" class="vazio" hidden>Nenhuma ocorrência com esses filtros. Use “Limpar filtros” para ver todas.</p>
+      <p id="vazio" class="vazio" hidden>🔍 Nenhuma ocorrência com esses filtros. Use “Limpar filtros” para ver todas.</p>
 
       <nav id="paginacao" class="paginacao" aria-label="Paginação da tabela" hidden>
         <span id="pag-info" class="muted" aria-live="polite"></span>

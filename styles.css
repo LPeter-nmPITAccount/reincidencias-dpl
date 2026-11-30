@@ -245,3 +245,75 @@ td:first-child { padding-left: 14px; }
   .conteudo { padding: 12px; }
   .topo { padding: 10px 12px; }
 }
+
+/* =====================================================================
+   Capricho visual: gradientes, ícones, seletor de tema, movimento leve
+   ===================================================================== */
+:root { --halo: rgba(0, 135, 159, .10); --halo2: rgba(247, 152, 58, .10); --sombra: 0 6px 24px rgba(16, 42, 58, .08); --sol: #f7983a; --lua: #6b7cff; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --halo: rgba(53, 182, 207, .14); --halo2: rgba(247, 152, 58, .08); --sombra: 0 6px 24px rgba(0, 0, 0, .35); }
+}
+:root[data-theme="dark"] { --halo: rgba(53, 182, 207, .14); --halo2: rgba(247, 152, 58, .08); --sombra: 0 6px 24px rgba(0, 0, 0, .35); }
+
+body {
+  background:
+    radial-gradient(900px 420px at 92% -8%, var(--halo), transparent 65%),
+    radial-gradient(700px 380px at -5% 108%, var(--halo2), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* Topo com fio de cor embaixo */
+.topo { border-bottom: 3px solid transparent; border-image: linear-gradient(90deg, var(--teal), var(--laranja)) 1; }
+.marca { font-size: 1.05rem; letter-spacing: .2px; }
+.raio { filter: drop-shadow(0 0 6px rgba(247, 152, 58, .55)); animation: pulso 3.2s ease-in-out infinite; }
+@keyframes pulso { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12) rotate(-4deg); } }
+
+/* Seletor de tema: ☀ / ☾ / automático */
+.tema { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--bg); border: 1px solid var(--linha); }
+.tema button { width: 34px; height: 34px; min-height: 34px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); display: grid; place-items: center; transition: background .15s, color .15s, transform .15s; }
+.tema button svg { width: 18px; height: 18px; }
+.tema button:hover { color: var(--txt); transform: scale(1.08); }
+.tema button[aria-pressed="true"] { background: var(--teal); color: var(--on-teal); box-shadow: 0 1px 5px rgba(0, 0, 0, .25); }
+.tema button[data-tema="light"][aria-pressed="true"] { background: var(--sol); color: #3b2300; }
+.tema button[data-tema="dark"][aria-pressed="true"] { background: var(--lua); color: #fff; }
+.tema button[data-tema="light"][aria-pressed="true"] svg { animation: gira 8s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+
+/* Cartões, campos e botões mais macios */
+.cartao { border-radius: 16px; box-shadow: var(--sombra); }
+button { border-radius: 10px; transition: transform .12s, box-shadow .12s, border-color .12s, background .12s; }
+button:hover:not(:disabled) { border-color: var(--teal); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button.primario { box-shadow: 0 3px 10px rgba(0, 135, 159, .35); }
+button.primario:hover:not(:disabled) { filter: brightness(1.08); }
+input[type="email"], input[type="password"], input[type="search"], select { border-radius: 10px; }
+input:focus-visible, select:focus-visible { border-color: var(--teal); }
+
+/* Login */
+.centro { background:
+    radial-gradient(600px 360px at 15% 10%, var(--halo), transparent 70%),
+    radial-gradient(520px 320px at 90% 95%, var(--halo2), transparent 70%); }
+.login { border-radius: 20px; padding: 30px 26px; box-shadow: var(--sombra); animation: sobe .4s ease both; }
+.login h1 { font-size: 1.6rem; margin: 14px 0 2px; }
+.tagline { margin: 0 0 6px; }
+@keyframes sobe { from { opacity: 0; transform: translateY(10px); } }
+
+/* Cartões de resumo com ícone */
+.resumo button { position: relative; border-radius: 14px; overflow: hidden; }
+.resumo .ico { position: absolute; right: 10px; top: 8px; font-size: 1.35rem; opacity: .95; transition: transform .2s; }
+.resumo button:hover .ico { transform: scale(1.2) rotate(-6deg); }
+.resumo .num { font-size: 1.8rem; }
+
+/* Tabela */
+.tabela-wrap { border-radius: 14px; box-shadow: var(--sombra); }
+tbody tr { animation: entra .28s ease both; }
+@keyframes entra { from { opacity: 0; transform: translateY(4px); } }
+.selo { padding: 3px 10px; }
+.subtitulo strong { color: var(--teal); }
+.vazio { font-size: 1.05rem; }
+
+/* Respeita quem prefere menos movimento */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
