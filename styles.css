@@ -159,6 +159,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .s-resolvido      { background: var(--b-resolvido-bg);    color: var(--b-resolvido-fg); }
 .s-improcedente   { background: var(--b-improcedente-bg); color: var(--b-improcedente-fg); }
 
+/* ---------- Exportação ---------- */
+.linha-contagem { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 6px 0; }
+.linha-contagem p { margin: 0; }
+.exporta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
 /* ---------- Envio de arquivo ---------- */
 .envio { margin: 14px 0; }
 .envio h2 { font-size: 1.1rem; margin: 0 0 6px; }

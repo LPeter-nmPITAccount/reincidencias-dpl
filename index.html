@@ -88,7 +88,14 @@
         <label class="check"><input id="f-inativas" type="checkbox"> Incluir OEs que saíram do top</label>
       </section>
 
-      <p id="contagem" class="muted" aria-live="polite"></p>
+      <div class="linha-contagem">
+        <p id="contagem" class="muted" aria-live="polite"></p>
+        <div class="exporta">
+          <span id="export-status" class="muted" role="status" aria-live="polite"></span>
+          <button id="btn-csv" type="button" class="secundario">Exportar CSV</button>
+          <button id="btn-xlsx" type="button" class="secundario">Exportar Excel</button>
+        </div>
+      </div>
       <p id="aviso" class="aviso" role="status" hidden></p>
 
       <div class="tabela-wrap">
@@ -103,6 +110,7 @@
 
   <script src="config.js"></script>
   <script src="xlsx.js"></script>
+  <script src="export.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

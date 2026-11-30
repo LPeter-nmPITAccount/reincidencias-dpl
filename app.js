@@ -359,9 +359,77 @@
     for (const r of exibidas) frag.appendChild(desenharLinha(r));
     corpo.appendChild(frag);
 
+    exibidasAtuais = exibidas;
     $("vazio").hidden = exibidas.length > 0;
     $("tabela").hidden = exibidas.length === 0;
     $("contagem").textContent = "Mostrando " + exibidas.length + " de " + linhas.length + " ocorrências";
+  }
+
+  // ---------- Exportar a tabela (CSV / Excel) ----------
+  // Exporta exatamente o que está na tela (com os filtros e a ordem atuais).
+  let exibidasAtuais = [];
+  const fmtCompleta = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: FUSO, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
+  });
+  const dataCompleta = (iso) => (iso ? fmtCompleta.format(new Date(iso)).replace(", ", " ") : "");
+  const num = (v) => (typeof v === "number" ? v : null);
+
+  const COLUNAS_EXPORT = [
+    { titulo: "OE", valor: (r) => r.oe_numero, largura: 10 },
+    { titulo: "Sufixo da OE", valor: (r) => r.oe_sufixo, largura: 12 },
+    { titulo: "No top do Único", valor: (r) => (r.ativa === false ? "Não" : "Sim"), largura: 14 },
+    { titulo: "Regional", valor: (r) => r.regional, largura: 16 },
+    { titulo: "Município", valor: (r) => r.municipio, largura: 22 },
+    { titulo: "Conjunto", valor: (r) => r.conjunto, largura: 22 },
+    { titulo: "Equipe", valor: (r) => r.equipe, largura: 16 },
+    { titulo: "Fiscal", valor: (r) => r.fiscal, largura: 26 },
+    { titulo: "Supervisor", valor: (r) => r.supervisor, largura: 26 },
+    { titulo: "Coordenador", valor: (r) => r.coordenador, largura: 26 },
+    { titulo: "R07", valor: (r) => num(r.r07), largura: 7 },
+    { titulo: "R30", valor: (r) => num(r.r30), largura: 7 },
+    { titulo: "R90", valor: (r) => num(r.r90), largura: 7 },
+    { titulo: "Clientes", valor: (r) => num(r.clts), largura: 10 },
+    { titulo: "NRs", valor: (r) => num(r.nrs), largura: 8 },
+    { titulo: "Situação", valor: (r) => (SITUACOES[r.situacao] ? SITUACOES[r.situacao].rotulo : r.situacao), largura: 20 },
+    { titulo: "Último motivo de envio", valor: (r) => r.ultimo_motivo, largura: 18 },
+    { titulo: "Último envio", valor: (r) => dataCompleta(r.ultimo_envio), largura: 18 },
+    { titulo: "Respondido em", valor: (r) => dataCompleta(r.respondido_em), largura: 18 },
+    { titulo: "Respondido por", valor: (r) => r.respondido_por_nome, largura: 26 },
+    { titulo: "Envios", valor: (r) => num(r.qtd_envios), largura: 8 },
+  ];
+
+  function nomeArquivoExport() {
+    // "2026-11-30 16:55:47" (horário de Fortaleza) -> "2026-11-30_1655"
+    return "reincidencias_" + new Date().toLocaleString("sv-SE", { timeZone: FUSO }).replace(" ", "_").replace(/:/g, "").slice(0, 15);
+  }
+
+  function baixar(blob, nome) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nome;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  async function exportar(formato) {
+    const status = $("export-status");
+    if (exibidasAtuais.length === 0) { status.textContent = "Não há linhas para exportar."; return; }
+    const botoes = [$("btn-csv"), $("btn-xlsx")];
+    botoes.forEach((b) => { b.disabled = true; });
+    try {
+      const blob = await window.Exportar[formato](COLUNAS_EXPORT, exibidasAtuais, (feito, total) => {
+        status.textContent = "Gerando… " + feito + " de " + total;
+      });
+      baixar(blob, nomeArquivoExport() + "." + formato);
+      status.textContent = exibidasAtuais.length + " linhas exportadas.";
+    } catch (_) {
+      status.textContent = "Não foi possível gerar o arquivo.";
+    } finally {
+      botoes.forEach((b) => { b.disabled = false; });
+    }
   }
 
   // ---------- Envio do arquivo do Único ----------
@@ -541,6 +609,8 @@
 
   // ---------- Início ----------
   function ligarEventos() {
+    $("btn-csv").addEventListener("click", () => exportar("csv"));
+    $("btn-xlsx").addEventListener("click", () => exportar("xlsx"));
     $("btn-envio").addEventListener("click", alternarEnvio);
     $("btn-fechar-envio").addEventListener("click", fecharEnvio);
     $("arquivo").addEventListener("change", aoEscolherArquivo);
