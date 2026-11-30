@@ -16,7 +16,6 @@
     resolvido: { rotulo: "Resolvido", ordem: 4 },
     improcedente: { rotulo: "Improcedente", ordem: 5 },
   };
-  const ICONES = { nao_respondido: "🔔", enviado: "⏳", sem_notificacao: "📭", com_pendencia: "⚠️", resolvido: "✅", improcedente: "❌" };
   const ROTULO_MOTIVO = { inicial: "inicial", reenvio: "reenvio", escalonamento: "escalonamento" };
 
   // ---------- Estado ----------
@@ -301,28 +300,59 @@
     return e;
   }
 
+  function alternarSituacao(chave) {
+    pagina = 1;
+    filtros.situacao = filtros.situacao === chave ? "" : chave;
+    $("f-situacao").value = filtros.situacao;
+    desenhar();
+  }
+
+  function lampada(sit, piscando) {
+    const l = el("span", "lampada" + (piscando ? " piscando" : ""));
+    l.dataset.sit = sit;
+    l.setAttribute("aria-hidden", "true");
+    return l;
+  }
+
+  // Resumo em "sala de controle": total, régua proporcional e legenda (que também filtra)
   function desenharResumo(base) {
     const cont = $("resumo");
     const contagem = {};
     for (const r of base) contagem[r.situacao] = (contagem[r.situacao] || 0) + 1;
     cont.replaceChildren();
-    const itens = [["", "Todas", base.length]]
-      .concat(Object.entries(SITUACOES).sort((a, b) => a[1].ordem - b[1].ordem).map(([k, v]) => [k, v.rotulo, contagem[k] || 0]));
-    for (const [chave, rotulo, n] of itens) {
-      const b = el("button", "sit-" + (chave || "todas"));
-      b.type = "button";
-      b.setAttribute("aria-pressed", String(filtros.situacao === chave));
-      const ico = el("span", "ico", chave ? ICONES[chave] : "📋");
-      ico.setAttribute("aria-hidden", "true");
-      b.append(ico, el("span", "num", String(n)), el("span", "rot", rotulo));
-      b.addEventListener("click", () => {
-        pagina = 1;
-        filtros.situacao = filtros.situacao === chave ? "" : chave;
-        $("f-situacao").value = filtros.situacao;
-        desenhar();
-      });
-      cont.appendChild(b);
+
+    const ordenadas = Object.entries(SITUACOES).sort((a, b) => a[1].ordem - b[1].ordem);
+
+    const topo = el("div", "sit-topo");
+    topo.append(el("span", "sit-total", String(base.length)), el("span", "muted", base.length === 1 ? "ocorrência" : "ocorrências"));
+
+    const barra = el("div", "barra");
+    barra.setAttribute("aria-hidden", "true"); // a legenda abaixo é a versão acessível
+    if (filtros.situacao) barra.dataset.filtro = filtros.situacao;
+    for (const [k, v] of ordenadas) {
+      const n = contagem[k] || 0;
+      if (!n) continue;
+      const seg = el("div", "seg" + (filtros.situacao === k ? " ativo" : ""));
+      seg.dataset.sit = k;
+      seg.style.flexGrow = String(n);
+      seg.title = v.rotulo + ": " + n;
+      seg.addEventListener("click", () => alternarSituacao(k));
+      barra.appendChild(seg);
     }
+
+    const legenda = el("div", "legenda");
+    const itens = [["", "Todas", base.length]].concat(ordenadas.map(([k, v]) => [k, v.rotulo, contagem[k] || 0]));
+    for (const [chave, rotulo, n] of itens) {
+      const b = el("button", "leg");
+      b.type = "button";
+      b.dataset.sit = chave || "todas";
+      b.setAttribute("aria-pressed", String(filtros.situacao === chave));
+      b.append(lampada(chave || "todas", chave === "nao_respondido" && n > 0), el("span", "leg-num", String(n)), el("span", "leg-rot", rotulo));
+      b.addEventListener("click", () => alternarSituacao(chave));
+      legenda.appendChild(b);
+    }
+
+    cont.append(topo, barra, legenda);
   }
 
   function desenharCabecalho() {
@@ -373,8 +403,7 @@
 
     const tdSit = el("td");
     const info = SITUACOES[r.situacao] || { rotulo: r.situacao };
-    tdSit.appendChild(el("span", "selo s-" + (SITUACOES[r.situacao] ? r.situacao : "sem_notificacao"),
-      (ICONES[r.situacao] ? ICONES[r.situacao] + " " : "") + info.rotulo));
+    tdSit.appendChild(el("span", "selo s-" + (SITUACOES[r.situacao] ? r.situacao : "sem_notificacao"), info.rotulo));
     if (r.ultimo_motivo && r.situacao !== "resolvido" && r.situacao !== "improcedente" && r.situacao !== "com_pendencia") {
       tdSit.append(el("div", "muted", ROTULO_MOTIVO[r.ultimo_motivo] || r.ultimo_motivo));
     }
