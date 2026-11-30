@@ -356,3 +356,13 @@ td:first-child strong { font-size: 1.02rem; font-weight: 600; }
 .tabela-pessoas { min-width: 720px; }
 .chat-celula { display: inline-flex; align-items: center; gap: 8px; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ===== Tela de Equipes ===== */
+.tabela-equipes { min-width: 860px; }
+.eq-base { display: block; font-size: .8rem; color: var(--muted); }
+.cel-resp { display: flex; align-items: center; gap: 6px; }
+.cel-resp select { min-width: 190px; max-width: 280px; min-height: 36px; padding: 4px 8px; }
+.cel-resp select.sem { border-color: var(--lamp-nao_respondido); box-shadow: inset 0 0 0 1px var(--lamp-nao_respondido); }
+.trava { min-height: 34px; min-width: 34px; padding: 0 6px; }
+#eq-passar summary { cursor: pointer; font-family: var(--fonte-tec); font-size: 1.05rem; font-weight: 600; }
+#eq-passar[open] summary { margin-bottom: 8px; }

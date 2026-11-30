@@ -852,7 +852,7 @@
   }
 
   // ---------- Abas e tela de Pessoas (só administrador) ----------
-  const VISTAS = ["acompanhamento", "pessoas"];
+  const VISTAS = ["acompanhamento", "pessoas", "equipes"];
   const PAPEIS_GERENCIAVEIS = ["fiscal", "supervisor", "coordenador"];
   const ORDEM_PAPEL = { fiscal: 0, supervisor: 1, coordenador: 2 };
   const ROTULO_PAPEL = { fiscal: "Fiscal", supervisor: "Supervisor", coordenador: "Coordenador" };
@@ -860,6 +860,7 @@
   const LAMPADA_CHAT = { ok: "resolvido", teste: "enviado", sem: "nao_respondido" };
 
   let pessoasDados = [];
+  let equipesDados = [];
   let pesEditando = null;        // pessoa em edição (null = nova)
   let pesRemoverArmado = null;   // temporizador do "clique de novo para confirmar"
   const pesFiltros = { busca: "", papel: "", chat: "", inativos: false };
@@ -872,7 +873,7 @@
       if (b.dataset.vista === nome) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
     }
-    if (nome === "pessoas") carregarPessoas();
+    if (nome === "pessoas" || nome === "equipes") carregarPessoas();
   }
 
   function msgFuncao(status, dados) {
@@ -883,9 +884,11 @@
   const MSG_SEM_SERVIDOR = "Não foi possível falar com o servidor. Confira a função gerenciar-estrutura e a configuração de origem (ALLOWED_ORIGIN).";
 
   function statusPes(texto, erro) {
-    const p = $("pes-status");
-    p.textContent = texto || "";
-    p.className = "envio-status" + (erro ? " erro" : "");
+    for (const id of ["pes-status", "eq-status"]) {
+      const p = $(id);
+      p.textContent = texto || "";
+      p.className = "envio-status" + (erro ? " erro" : "");
+    }
   }
   function statusEditorPes(texto, erro) {
     const p = $("pes-editor-status");
@@ -895,6 +898,9 @@
 
   function limparPessoas() {
     pessoasDados = [];
+    equipesDados = [];
+    $("eq-corpo").replaceChildren();
+    $("eq-resumo").replaceChildren();
     $("pes-corpo").replaceChildren();
     $("pes-resumo").replaceChildren();
     fecharEditorPessoa();
@@ -909,8 +915,10 @@
       if (status === 401) return sair("Sua sessão expirou. Entre novamente.");
       if (status !== 200) return statusPes(msgFuncao(status, dados), true);
       pessoasDados = (dados.pessoas || []).filter((p) => PAPEIS_GERENCIAVEIS.includes(p.papel));
+      equipesDados = dados.equipes || [];
       statusPes("Atualizado às " + hora(new Date().toISOString()) + ".");
       desenharPessoas();
+      desenharEquipes();
     } catch (e) {
       if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
       statusPes(MSG_SEM_SERVIDOR, true);
@@ -1079,6 +1087,269 @@
     }
   }
 
+  // ---------- Tela de Equipes (só administrador) ----------
+  const PAPEIS_VINCULO = ["fiscal", "supervisor", "coordenador"];
+  const ROTULO_PLURAL = { fiscal: "Fiscais", supervisor: "Supervisores", coordenador: "Coordenadores" };
+  // [filtro, rótulo, cor da lâmpada (reaproveita as das situações)]
+  const SITUACOES_EQ = [
+    ["", "Todas", "todas"],
+    ["sem_fiscal", "Sem fiscal", "nao_respondido"],
+    ["sem_supervisor", "Sem supervisor", "com_pendencia"],
+    ["sem_coordenador", "Sem coordenador", "enviado"],
+    ["manuais", "Editadas na mão", "improcedente"],
+  ];
+
+  let eqPagina = 1;
+  let eqPassarArmado = null;
+  const eqFiltros = { busca: "", fiscal: "", situacao: "", inativas: false };
+
+  function pertenceSituacaoEq(e, sit) {
+    if (sit === "sem_fiscal") return !e.fiscal;
+    if (sit === "sem_supervisor") return !e.supervisor;
+    if (sit === "sem_coordenador") return !e.coordenador;
+    if (sit === "manuais") return PAPEIS_VINCULO.some((p) => e[p] && e[p].manual);
+    return true;
+  }
+
+  // Aplica busca, fiscal e "inativas" (a situação é aplicada depois, para os contadores)
+  function baseEquipes() {
+    const q = normalizar(eqFiltros.busca);
+    return equipesDados.filter((e) => {
+      if (!eqFiltros.inativas && e.ativo === false) return false;
+      if (eqFiltros.fiscal && !(e.fiscal && e.fiscal.id === eqFiltros.fiscal)) return false;
+      if (q && !normalizar([e.prefixo, e.base, e.polo, e.regional].join(" ")).includes(q)) return false;
+      return true;
+    });
+  }
+
+  function desenharResumoEq(base) {
+    const cont = $("eq-resumo");
+    cont.replaceChildren();
+    for (const [chave, rotulo, lamp] of SITUACOES_EQ) {
+      const n = base.filter((e) => pertenceSituacaoEq(e, chave)).length;
+      const b = el("button", "leg");
+      b.type = "button";
+      b.dataset.sit = lamp;
+      b.setAttribute("aria-pressed", String(eqFiltros.situacao === chave));
+      b.append(lampada(lamp, false), el("span", "leg-num", String(n)), el("span", "leg-rot", rotulo));
+      b.addEventListener("click", () => {
+        eqFiltros.situacao = eqFiltros.situacao === chave ? "" : chave;
+        eqPagina = 1;
+        desenharEquipes();
+      });
+      cont.appendChild(b);
+    }
+  }
+
+  function pessoasDoPapel(papel) {
+    return pessoasDados.filter((p) => p.papel === papel).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  }
+  function rotuloPessoa(p) {
+    return p.nome + (p.matricula ? " (" + p.matricula + ")" : "") + (p.ativo ? "" : " (inativo)");
+  }
+
+  function montarFiltroFiscalEq() {
+    const sel = $("eq-f-fiscal");
+    sel.replaceChildren(opcao("", "Todos os fiscais"));
+    for (const p of pessoasDoPapel("fiscal")) sel.appendChild(opcao(p.id, rotuloPessoa(p)));
+    sel.value = [...sel.options].some((o) => o.value === eqFiltros.fiscal) ? eqFiltros.fiscal : "";
+    eqFiltros.fiscal = sel.value;
+  }
+
+  function celulaResponsavel(e, papel) {
+    const td = el("td");
+    const caixa = el("div", "cel-resp");
+    const sel = document.createElement("select");
+    sel.setAttribute("aria-label", ROTULO_PAPEL[papel] + " da equipe " + e.prefixo);
+    sel.appendChild(opcao("", "Sem " + papel));
+    const atual = e[papel] ? e[papel].id : "";
+    for (const p of pessoasDoPapel(papel)) {
+      if (!p.ativo && p.id !== atual) continue;       // inativos só aparecem se já estão na equipe
+      const o = opcao(p.id, rotuloPessoa(p));
+      if (!p.ativo) o.disabled = true;
+      sel.appendChild(o);
+    }
+    sel.value = atual;
+    sel.classList.toggle("sem", !atual);
+
+    const trava = el("button", "trava secundario", "🔒");
+    trava.type = "button";
+    trava.title = "Editado na mão. Clique para voltar ao automático (passa a seguir o arquivo).";
+    trava.setAttribute("aria-label", "Voltar ao automático: " + ROTULO_PAPEL[papel] + " da equipe " + e.prefixo);
+    trava.hidden = !(e[papel] && e[papel].manual);
+
+    let anterior = atual;
+    sel.addEventListener("change", async () => {
+      const novo = sel.value || null;
+      sel.disabled = true;
+      let saiu = false;
+      try {
+        const r = await chamarFuncao("gerenciar-estrutura", { acao: "definir_responsavel", prefixo: e.prefixo, papel, pessoa_id: novo });
+        if (r.status === 401) { saiu = true; return sair("Sua sessão expirou. Entre novamente."); }
+        if (r.status !== 200) { sel.value = anterior; return statusPes(msgFuncao(r.status, r.dados), true); }
+        anterior = sel.value;
+        e[papel] = novo ? { id: novo, manual: true } : null;
+        sel.classList.toggle("sem", !novo);
+        trava.hidden = !novo;
+        statusPes(e.prefixo + ": " + papel + (novo ? " alterado." : " removido."));
+        desenharResumoEq(baseEquipes());
+      } catch (err) {
+        if (err.message === "sem-sessao") { saiu = true; return sair("Sua sessão expirou. Entre novamente."); }
+        sel.value = anterior;
+        statusPes(MSG_SEM_SERVIDOR, true);
+      } finally {
+        sel.disabled = false;
+        if (!saiu) sel.focus();
+      }
+    });
+
+    trava.addEventListener("click", async () => {
+      trava.disabled = true;
+      let saiu = false;
+      try {
+        const r = await chamarFuncao("gerenciar-estrutura", { acao: "liberar_vinculo", prefixo: e.prefixo, papel });
+        if (r.status === 401) { saiu = true; return sair("Sua sessão expirou. Entre novamente."); }
+        if (r.status !== 200) return statusPes(msgFuncao(r.status, r.dados), true);
+        if (e[papel]) e[papel].manual = false;
+        trava.hidden = true;
+        statusPes(e.prefixo + ": " + papel + " voltou ao automático. A próxima importação do Total Consolidado pode trocá-lo.");
+        desenharResumoEq(baseEquipes());
+      } catch (err) {
+        if (err.message === "sem-sessao") { saiu = true; return sair("Sua sessão expirou. Entre novamente."); }
+        statusPes(MSG_SEM_SERVIDOR, true);
+      } finally {
+        trava.disabled = false;
+      }
+    });
+
+    caixa.append(sel, trava);
+    td.appendChild(caixa);
+    return td;
+  }
+
+  function desenharEquipes() {
+    const base = baseEquipes();
+    desenharResumoEq(base);
+    montarFiltroFiscalEq();
+    desenharPassarEq();
+
+    const lista = base.filter((e) => pertenceSituacaoEq(e, eqFiltros.situacao));
+    const totalPaginas = Math.max(1, Math.ceil(lista.length / porPagina));
+    if (eqPagina > totalPaginas) eqPagina = totalPaginas;
+    if (eqPagina < 1) eqPagina = 1;
+    const daPagina = lista.slice((eqPagina - 1) * porPagina, eqPagina * porPagina);
+
+    const corpo = $("eq-corpo");
+    corpo.replaceChildren();
+    for (const e of daPagina) {
+      const tr = el("tr", e.ativo === false ? "inativa" : "");
+      const tdEq = el("td");
+      tdEq.append(el("strong", "", e.prefixo));
+      if (e.ativo === false) tdEq.append(el("span", "tag-inativa", "inativa"));
+      const local = [e.base, e.polo].filter(Boolean).join(" / ");
+      if (local) tdEq.append(el("span", "eq-base", local));
+      tr.appendChild(tdEq);
+      for (const papel of PAPEIS_VINCULO) tr.appendChild(celulaResponsavel(e, papel));
+      corpo.appendChild(tr);
+    }
+    $("eq-vazio").hidden = lista.length > 0;
+    $("eq-tabela").hidden = lista.length === 0;
+    desenharPaginacaoEq(lista.length, totalPaginas);
+  }
+
+  function desenharPaginacaoEq(total, totalPaginas) {
+    $("eq-paginacao").hidden = total === 0;
+    const ini = (eqPagina - 1) * porPagina + 1;
+    const fim = Math.min(eqPagina * porPagina, total);
+    $("eq-pag-info").textContent = total ? "Mostrando " + ini + "–" + fim + " de " + total : "";
+    $("eq-por-pagina").value = String(porPagina);
+
+    const cont = $("eq-pag-botoes");
+    cont.replaceChildren();
+    cont.hidden = totalPaginas <= 1;
+    const botao = (rotulo, alvo, o) => {
+      const op = o || {};
+      const b = el("button", "pag-btn" + (op.atual ? " atual" : ""), rotulo);
+      b.type = "button";
+      b.disabled = !!op.desativado;
+      if (op.aria) b.setAttribute("aria-label", op.aria);
+      if (op.atual) b.setAttribute("aria-current", "page");
+      b.addEventListener("click", () => {
+        eqPagina = alvo;
+        desenharEquipes();
+        document.querySelector("#vista-equipes .tabela-wrap").scrollIntoView({ block: "start" });
+      });
+      return b;
+    };
+    cont.appendChild(botao("‹", eqPagina - 1, { desativado: eqPagina === 1, aria: "Página anterior" }));
+    const mostrar = [...new Set([1, eqPagina - 1, eqPagina, eqPagina + 1, totalPaginas])]
+      .filter((n) => n >= 1 && n <= totalPaginas).sort((a, b) => a - b);
+    let anterior = 0;
+    for (const n of mostrar) {
+      if (n - anterior > 1) cont.appendChild(el("span", "pag-gap", "…"));
+      cont.appendChild(botao(String(n), n, { atual: n === eqPagina, aria: "Página " + n }));
+      anterior = n;
+    }
+    cont.appendChild(botao("›", eqPagina + 1, { desativado: eqPagina === totalPaginas, aria: "Próxima página" }));
+  }
+
+  // ----- Passar todas as equipes de uma pessoa para outra -----
+  function preencherPessoas(sel, filtro, rotulo) {
+    const atual = sel.value;
+    sel.replaceChildren(opcao("", "Escolha…"));
+    for (const papel of PAPEIS_VINCULO) {
+      const grupo = document.createElement("optgroup");
+      grupo.label = ROTULO_PLURAL[papel];
+      for (const p of pessoasDoPapel(papel).filter(filtro)) grupo.appendChild(opcao(p.id, rotulo(p)));
+      if (grupo.children.length) sel.appendChild(grupo);
+    }
+    sel.value = [...sel.querySelectorAll("option")].some((o) => o.value === atual) ? atual : "";
+  }
+
+  function desenharPassarEq() {
+    preencherPessoas($("eq-de"), (p) => p.equipes > 0, (p) => p.nome + " (" + p.equipes + (p.equipes === 1 ? " equipe)" : " equipes)"));
+    preencherPessoas($("eq-para"), (p) => p.ativo, (p) => p.nome);
+  }
+
+  function statusPassar(texto, erro) {
+    const p = $("eq-passar-status");
+    p.textContent = texto || "";
+    p.className = "envio-status" + (erro ? " erro" : "");
+  }
+
+  function desarmarPassar() {
+    if (eqPassarArmado) { clearTimeout(eqPassarArmado); eqPassarArmado = null; }
+    $("btn-eq-passar").textContent = "Passar equipes";
+  }
+
+  async function aoPassarEquipes() {
+    const origem = pessoasDados.find((p) => p.id === $("eq-de").value);
+    const destino = pessoasDados.find((p) => p.id === $("eq-para").value);
+    if (!origem || !destino) return statusPassar("Escolha as duas pessoas.", true);
+    if (origem.id === destino.id) return statusPassar("Escolha pessoas diferentes.", true);
+    if (origem.papel !== destino.papel) return statusPassar("As duas pessoas precisam ter o mesmo papel.", true);
+
+    // Segundo clique confirma (a troca afeta quem recebe os cards)
+    if (!eqPassarArmado) {
+      $("btn-eq-passar").textContent = "Confirmar: passar " + origem.equipes + " equipe(s) de " + origem.nome + " para " + destino.nome;
+      eqPassarArmado = setTimeout(desarmarPassar, 6000);
+      return;
+    }
+    desarmarPassar();
+    statusPassar("Passando…");
+    try {
+      const r = await chamarFuncao("gerenciar-estrutura", { acao: "passar_equipes", de_pessoa_id: origem.id, para_pessoa_id: destino.id });
+      if (r.status === 401) return sair("Sua sessão expirou. Entre novamente.");
+      if (r.status !== 200) return statusPassar(msgFuncao(r.status, r.dados), true);
+      const n = r.dados.equipes || 0;
+      await carregarPessoas();
+      statusPassar(n + (n === 1 ? " equipe passou" : " equipes passaram") + " de " + origem.nome + " para " + destino.nome + ".");
+    } catch (e) {
+      if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+      statusPassar(MSG_SEM_SERVIDOR, true);
+    }
+  }
+
   // ---------- Tema (automático / claro / escuro) ----------
   function temaAtual() {
     try {
@@ -1107,6 +1378,30 @@
       b.addEventListener("click", () => irParaVista(b.dataset.vista));
     }
     $("btn-pes-recarregar").addEventListener("click", carregarPessoas);
+    $("btn-eq-recarregar").addEventListener("click", carregarPessoas);
+    let esperaEq = null;
+    $("eq-f-busca").addEventListener("input", (ev) => {
+      clearTimeout(esperaEq);
+      esperaEq = setTimeout(() => { eqFiltros.busca = ev.target.value; eqPagina = 1; desenharEquipes(); }, 150);
+    });
+    $("eq-f-fiscal").addEventListener("change", (ev) => { eqFiltros.fiscal = ev.target.value; eqPagina = 1; desenharEquipes(); });
+    $("eq-f-inativas").addEventListener("change", (ev) => { eqFiltros.inativas = ev.target.checked; eqPagina = 1; desenharEquipes(); });
+    $("btn-eq-limpar").addEventListener("click", () => {
+      eqFiltros.busca = ""; eqFiltros.fiscal = ""; eqFiltros.situacao = ""; eqFiltros.inativas = false;
+      $("eq-f-busca").value = ""; $("eq-f-inativas").checked = false;
+      eqPagina = 1;
+      desenharEquipes();
+    });
+    $("eq-por-pagina").addEventListener("change", (ev) => {
+      const n = Number(ev.target.value);
+      porPagina = OPCOES_POR_PAGINA.includes(n) ? n : 20;
+      guardarPorPagina(porPagina);
+      eqPagina = 1;
+      desenharEquipes();
+    });
+    $("btn-eq-passar").addEventListener("click", aoPassarEquipes);
+    $("eq-de").addEventListener("change", desarmarPassar);
+    $("eq-para").addEventListener("change", desarmarPassar);
     $("btn-pes-nova").addEventListener("click", () => abrirEditorPessoa(null));
     $("btn-pes-cancelar").addEventListener("click", fecharEditorPessoa);
     $("btn-pes-remover-chat").addEventListener("click", aoRemoverCodigo);

@@ -61,6 +61,7 @@
     <nav id="abas" class="abas" aria-label="Seções" hidden>
       <button type="button" data-vista="acompanhamento" aria-current="page">Acompanhamento</button>
       <button type="button" data-vista="pessoas">Pessoas</button>
+      <button type="button" data-vista="equipes">Equipes</button>
     </nav>
 
     <main class="conteudo">
@@ -249,6 +250,77 @@
           </table>
         </div>
         <p id="pes-vazio" class="vazio" hidden>Ninguém com esses filtros.</p>
+      </div>
+
+      <div id="vista-equipes" hidden>
+        <div class="titulo-linha">
+          <h1>Equipes</h1>
+          <div class="atualiza">
+            <button id="btn-eq-recarregar" type="button" class="secundario">🔄 Atualizar</button>
+          </div>
+        </div>
+        <p class="muted subtitulo">Quem cuida de cada equipe. Ao trocar uma pessoa, o vínculo fica marcado com 🔒 e a importação do Total Consolidado deixa de alterá-lo. Clique no cadeado para voltar ao automático.</p>
+
+        <section id="eq-resumo" class="legenda pes-resumo" aria-label="Resumo das equipes"></section>
+
+        <details id="eq-passar" class="cartao envio">
+          <summary>Passar todas as equipes de uma pessoa para outra</summary>
+          <p class="muted">Útil em férias, desligamentos ou troca de área. As duas pessoas precisam ter o mesmo papel, e os vínculos passam a valer como editados na mão.</p>
+          <div class="editor-grade">
+            <div class="campo">
+              <label for="eq-de">De</label>
+              <select id="eq-de"></select>
+            </div>
+            <div class="campo">
+              <label for="eq-para">Para</label>
+              <select id="eq-para"></select>
+            </div>
+            <button id="btn-eq-passar" type="button" class="primario">Passar equipes</button>
+          </div>
+          <p id="eq-passar-status" class="envio-status" role="status" aria-live="polite"></p>
+        </details>
+
+        <section class="filtros" aria-label="Filtros de equipes">
+          <div class="campo">
+            <label for="eq-f-busca">Buscar (prefixo, base ou polo)</label>
+            <input id="eq-f-busca" type="search" autocomplete="off">
+          </div>
+          <div class="campo">
+            <label for="eq-f-fiscal">Fiscal</label>
+            <select id="eq-f-fiscal"></select>
+          </div>
+          <label class="check"><input id="eq-f-inativas" type="checkbox"> Incluir equipes inativas</label>
+          <button id="btn-eq-limpar" type="button" class="secundario">🧹 Limpar filtros</button>
+        </section>
+
+        <p id="eq-status" class="envio-status" role="status" aria-live="polite"></p>
+        <div class="tabela-wrap">
+          <table id="eq-tabela" class="tabela-equipes">
+            <thead>
+              <tr>
+                <th scope="col">Equipe</th>
+                <th scope="col">Fiscal</th>
+                <th scope="col">Supervisor</th>
+                <th scope="col">Coordenador</th>
+              </tr>
+            </thead>
+            <tbody id="eq-corpo"></tbody>
+          </table>
+        </div>
+        <p id="eq-vazio" class="vazio" hidden>Nenhuma equipe com esses filtros.</p>
+
+        <nav id="eq-paginacao" class="paginacao" aria-label="Paginação das equipes" hidden>
+          <span id="eq-pag-info" class="muted" aria-live="polite"></span>
+          <div class="pag-tamanho">
+            <label for="eq-por-pagina">Linhas por página</label>
+            <select id="eq-por-pagina">
+              <option value="10">10</option>
+              <option value="20">20</option>
+              <option value="35">35</option>
+            </select>
+          </div>
+          <div id="eq-pag-botoes" class="pag-botoes"></div>
+        </nav>
       </div>
     </main>
   </div>
