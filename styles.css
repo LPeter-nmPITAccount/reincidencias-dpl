@@ -104,10 +104,6 @@ button, input, select { font: inherit; color: inherit; }
 
 /* ---------- Marca ---------- */
 .marca { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--teal); }
-.raio {
-  width: 14px; height: 22px; background: var(--laranja);
-  clip-path: polygon(60% 0, 0 58%, 42% 58%, 30% 100%, 100% 38%, 56% 38%);
-}
 
 /* ---------- Campos e botões ---------- */
 input[type="email"], input[type="password"], input[type="search"], select {
@@ -249,7 +245,6 @@ body {
 /* Topo com fio de cor embaixo */
 .topo { border-bottom: 3px solid transparent; border-image: linear-gradient(90deg, var(--teal), var(--laranja)) 1; }
 .marca { font-size: 1.05rem; letter-spacing: .2px; }
-.raio { filter: drop-shadow(0 0 6px rgba(247, 152, 58, .55)); }
 
 /* Seletor de tema: ☀ / ☾ / automático */
 .tema { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--bg); border: 1px solid var(--linha); }
@@ -373,3 +368,10 @@ h1[tabindex="-1"]:focus { outline: none; }
 /* Status que vem do Único (Atribuída, Em deslocamento...). "Aguardando despacho" = ainda sem equipe */
 .chip-status { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: .82rem; white-space: nowrap; background: var(--bg); border: 1px solid var(--linha); }
 .chip-status.destaque { background: var(--aviso-fundo); border-color: var(--laranja); color: var(--b-pendencia-fg); font-weight: 600; }
+
+/* Logo da DPL */
+.logo { display: block; height: auto; }
+.logo-topo { width: 49px; height: 36px; }
+.logo-login { width: 150px; height: 110px; margin-bottom: 6px; }
+a.marca { text-decoration: none; }
+a.marca span { padding-left: 12px; border-left: 1px solid var(--linha); line-height: 1.6; }

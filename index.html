@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light dark">
   <title>Reincidências DPL</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="styles.css">
   <script src="tema.js"></script>
 </head>
@@ -14,7 +14,7 @@
   <!-- Login -->
   <main id="tela-login" class="centro" hidden>
     <form id="form-login" class="cartao login" autocomplete="on">
-      <div class="marca"><span class="raio" aria-hidden="true"></span><span>Reincidências DPL</span></div>
+      <img class="logo logo-login" src="logo-dpl.png" alt="DPL Construções" width="150" height="110">
       <h1>Entrar</h1>
       <p class="muted tagline">Acompanhe as reincidências em tempo real ⚡</p>
       <label for="email">E-mail</label>
@@ -38,7 +38,10 @@
   <!-- Painel -->
   <div id="tela-painel" hidden>
     <header class="topo">
-      <div class="marca"><span class="raio" aria-hidden="true"></span><span>Reincidências DPL</span></div>
+      <a class="marca" href="#/acompanhamento" aria-label="DPL Construções, reincidências: ir para o Acompanhamento">
+        <img class="logo logo-topo" src="logo-dpl.png" alt="" width="49" height="36">
+        <span>Reincidências</span>
+      </a>
       <div class="topo-direita">
         <span id="usuario" class="muted"></span>
         <div class="tema" role="group" aria-label="Tema da página">
