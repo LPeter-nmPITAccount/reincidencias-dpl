@@ -159,6 +159,20 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .s-resolvido      { background: var(--b-resolvido-bg);    color: var(--b-resolvido-fg); }
 .s-improcedente   { background: var(--b-improcedente-bg); color: var(--b-improcedente-fg); }
 
+/* ---------- Envio de arquivo ---------- */
+.envio { margin: 14px 0; }
+.envio h2 { font-size: 1.1rem; margin: 0 0 6px; }
+.rotulo-arquivo { display: block; margin: 12px 0 4px; font-weight: 600; font-size: .9rem; }
+.envio input[type="file"] { max-width: 100%; }
+.envio-status { min-height: 1.4em; margin: 10px 0; }
+.envio-status.erro { margin: 10px 0; }
+.previa { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin: 8px 0; }
+.previa div { background: var(--teal-fundo); border-radius: 8px; padding: 8px 10px; }
+.previa dt { font-size: .8rem; color: var(--muted); }
+.previa dd { margin: 0; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lista-prefixos { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; word-break: break-word; }
+.acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+
 @media (max-width: 560px) {
   .conteudo { padding: 12px; }
   .topo { padding: 10px 12px; }

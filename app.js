@@ -95,6 +95,7 @@
     sessao = null;
     linhas = [];
     salvarSessao();
+    fecharEnvio();
     if (temporizador) { clearInterval(temporizador); temporizador = null; }
     $("senha").value = "";
     mostrarErroLogin(mensagem || "");
@@ -131,7 +132,7 @@
   // ---------- Quem sou eu / permissão ----------
   async function carregarEu() {
     const r = await consultar(
-      "/rest/v1/pessoas?select=nome,ativo,papeis(nome,ve_painel)&auth_user_id=eq." + encodeURIComponent(sessao.user_id)
+      "/rest/v1/pessoas?select=nome,ativo,papeis(nome,ve_painel,pode_subir_arquivo)&auth_user_id=eq." + encodeURIComponent(sessao.user_id)
     );
     return r && r[0] ? r[0] : null;
   }
@@ -151,6 +152,8 @@
       return;
     }
     $("usuario").textContent = eu.nome + " (" + papel.nome + ")";
+    $("btn-envio").hidden = !papel.pode_subir_arquivo;
+    if (!papel.pode_subir_arquivo) fecharEnvio();
     mostrar("tela-painel");
     await atualizar();
     if (temporizador) clearInterval(temporizador);
@@ -361,8 +364,188 @@
     $("contagem").textContent = "Mostrando " + exibidas.length + " de " + linhas.length + " ocorrências";
   }
 
+  // ---------- Envio do arquivo do Único ----------
+  // O xlsx é lido aqui no navegador; só estas colunas seguem para o servidor.
+  const COLUNAS_ENVIO = new Set([
+    "OE", "REGIONAL", "SECCIONAL", "MUNICIPIO", "CONJUNTO", "EQUIPE", "STATUS", "ESTADO", "DATA",
+    "ABRG", "PDF", "AL", "NRS", "CLTS", "CHI", "TTOTAL", "TSTATUS", "NEQ", "TFS", "R07", "R30", "R90",
+  ]);
+  const MAX_ARQUIVO = 10 * 1024 * 1024;
+  const MAX_LINHAS_ENVIO = 5000;
+  const MAX_CORPO = 1900000;
+
+  let pendente = null;        // { nome, linhas } lido e aguardando confirmação
+  let podeConfirmar = false;
+
+  function chaveColuna(k) {
+    return String(k).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  }
+
+  function reduzirColunas(brutas) {
+    return brutas.map((l) => {
+      const o = {};
+      for (const [k, v] of Object.entries(l)) if (COLUNAS_ENVIO.has(chaveColuna(k))) o[k] = v;
+      return o;
+    });
+  }
+
+  function statusEnvio(texto, erro) {
+    const p = $("envio-status");
+    p.textContent = texto || "";
+    p.className = "envio-status" + (erro ? " erro" : "");
+  }
+
+  function limparPrevia() {
+    $("envio-previa").replaceChildren();
+    $("envio-previa").hidden = true;
+    $("envio-semfiscal").hidden = true;
+    $("envio-semfiscal-lista").textContent = "";
+    podeConfirmar = false;
+    $("btn-confirmar").disabled = true;
+  }
+
+  function fecharEnvio() {
+    pendente = null;
+    limparPrevia();
+    statusEnvio("");
+    $("arquivo").value = "";
+    $("arquivo").disabled = false;
+    $("envio").hidden = true;
+    $("btn-envio").setAttribute("aria-expanded", "false");
+  }
+
+  function alternarEnvio() {
+    if ($("envio").hidden) {
+      $("envio").hidden = false;
+      $("btn-envio").setAttribute("aria-expanded", "true");
+      $("arquivo").focus();
+    } else {
+      fecharEnvio();
+    }
+  }
+
+  async function chamarFuncao(nome, corpo) {
+    await garantirSessao();
+    const resp = await fetch(CFG.SUPABASE_URL + "/functions/v1/" + nome, {
+      method: "POST",
+      headers: {
+        apikey: CFG.SUPABASE_KEY,
+        Authorization: "Bearer " + sessao.access_token,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(corpo),
+    });
+    let dados = {};
+    try { dados = await resp.json(); } catch (_) { /* resposta sem corpo */ }
+    return { status: resp.status, dados };
+  }
+
+  function mensagemErroEnvio(status, dados) {
+    if (status === 403) return "Sua conta não tem permissão para enviar arquivos.";
+    if (status === 409) return "Este arquivo (mesmo conteúdo) já foi importado.";
+    if (status === 413) return "Arquivo grande demais para enviar.";
+    if (status === 422 && Array.isArray(dados.faltando)) {
+      return "O arquivo não tem as colunas esperadas: " + dados.faltando.join(", ") + ".";
+    }
+    if (status === 422) return "O arquivo não parece ser o export esperado do Único.";
+    return "Não foi possível importar agora. Tente de novo.";
+  }
+
+  async function aoEscolherArquivo(ev) {
+    const arq = ev.target.files && ev.target.files[0];
+    pendente = null;
+    limparPrevia();
+    if (!arq) return statusEnvio("");
+    if (!/\.xlsx$/i.test(arq.name)) return statusEnvio("Escolha um arquivo .xlsx.", true);
+    if (arq.size > MAX_ARQUIVO) return statusEnvio("Arquivo grande demais (máximo 10 MB).", true);
+
+    statusEnvio("Lendo o arquivo…");
+    let reduzidas;
+    try {
+      reduzidas = reduzirColunas(await window.LerXlsx.ler(await arq.arrayBuffer()));
+    } catch (_) {
+      return statusEnvio("Não consegui ler este arquivo. Confirme que é o export .xlsx do Único, sem alterações.", true);
+    }
+    if (reduzidas.length === 0) return statusEnvio("Não encontrei linhas de ocorrência neste arquivo.", true);
+    if (reduzidas.length > MAX_LINHAS_ENVIO) return statusEnvio("O arquivo tem linhas demais (máximo " + MAX_LINHAS_ENVIO + ").", true);
+    if (JSON.stringify(reduzidas).length > MAX_CORPO) return statusEnvio("Arquivo grande demais para enviar.", true);
+
+    pendente = { nome: arq.name.slice(0, 200), linhas: reduzidas };
+    statusEnvio("Arquivo lido (" + reduzidas.length + " linhas). Conferindo com o servidor…");
+    await enviar(false);
+  }
+
+  async function enviar(confirmar) {
+    if (!pendente) return;
+    $("btn-confirmar").disabled = true;
+    $("arquivo").disabled = true;
+    try {
+      const { status, dados } = await chamarFuncao("importar-ocorrencias", {
+        arquivo_nome: pendente.nome, confirmar, linhas: pendente.linhas,
+      });
+      if (status === 401) return sair("Sua sessão expirou. Entre novamente.");
+      if (status !== 200) {
+        if (status === 409 || status === 403) podeConfirmar = false; // repetir não adianta
+        return statusEnvio(mensagemErroEnvio(status, dados), true);
+      }
+      if (confirmar) await concluirEnvio(dados);
+      else mostrarPrevia(dados);
+    } catch (e) {
+      if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+      statusEnvio("Não foi possível falar com o servidor. Se continuar assim, o administrador precisa conferir a configuração de origem (ALLOWED_ORIGIN).", true);
+    } finally {
+      $("arquivo").disabled = false;
+      $("btn-confirmar").disabled = !(pendente && podeConfirmar);
+    }
+  }
+
+  function itemPrevia(rotulo, valor) {
+    const d = el("div");
+    d.append(el("dt", "", rotulo), el("dd", "", String(valor)));
+    return d;
+  }
+
+  function mostrarPrevia(d) {
+    const dl = $("envio-previa");
+    dl.replaceChildren(
+      itemPrevia("Ocorrências no arquivo", d.total_linhas),
+      itemPrevia("Reincidentes", d.total_reincidentes),
+      itemPrevia("Linhas ignoradas", d.rejeitadas),
+      itemPrevia("Reincidentes sem equipe", d.reincidentes_sem_equipe)
+    );
+    dl.hidden = false;
+
+    const semFiscal = Array.isArray(d.equipes_reincidentes_sem_fiscal) ? d.equipes_reincidentes_sem_fiscal : [];
+    $("envio-semfiscal").hidden = semFiscal.length === 0;
+    $("envio-semfiscal-lista").textContent = semFiscal.join(", ");
+
+    if (d.ja_importado) {
+      podeConfirmar = false;
+      statusEnvio("Este arquivo (mesmo conteúdo) já foi importado antes. Não é preciso importar de novo.", true);
+    } else {
+      podeConfirmar = true;
+      statusEnvio("Confira os números e clique em “Confirmar importação”. Nada foi gravado ainda.");
+    }
+  }
+
+  async function concluirEnvio(d) {
+    pendente = null;
+    podeConfirmar = false;
+    $("arquivo").value = "";
+    statusEnvio(
+      "Importação concluída: " + d.total_linhas + " ocorrências (" + d.novas + " novas, " + d.atualizadas +
+      " atualizadas), " + d.total_reincidentes + " reincidentes e " + d.inativadas + " que saíram do top."
+    );
+    await atualizar();
+  }
+
   // ---------- Início ----------
   function ligarEventos() {
+    $("btn-envio").addEventListener("click", alternarEnvio);
+    $("btn-fechar-envio").addEventListener("click", fecharEnvio);
+    $("arquivo").addEventListener("change", aoEscolherArquivo);
+    $("btn-confirmar").addEventListener("click", () => enviar(true));
+
     $("form-login").addEventListener("submit", aoEnviarLogin);
     $("btn-sair").addEventListener("click", () => sair(""));
     $("btn-sair-sem").addEventListener("click", () => sair(""));
