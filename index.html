@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light dark">
+  <title>Reincidências DPL</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Login -->
+  <main id="tela-login" class="centro" hidden>
+    <form id="form-login" class="cartao login" autocomplete="on">
+      <div class="marca"><span class="raio" aria-hidden="true"></span><span>Reincidências DPL</span></div>
+      <h1>Entrar</h1>
+      <label for="email">E-mail</label>
+      <input id="email" name="email" type="email" autocomplete="username" required>
+      <label for="senha">Senha</label>
+      <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+      <p id="erro-login" class="erro" role="alert" hidden></p>
+      <button id="btn-entrar" type="submit" class="primario">Entrar</button>
+    </form>
+  </main>
+
+  <!-- Sem permissão -->
+  <main id="tela-sem-permissao" class="centro" hidden>
+    <div class="cartao login">
+      <h1>Sem permissão</h1>
+      <p id="msg-sem-permissao">Sua conta não tem acesso ao painel.</p>
+      <button id="btn-sair-sem" type="button" class="secundario">Sair</button>
+    </div>
+  </main>
+
+  <!-- Painel -->
+  <div id="tela-painel" hidden>
+    <header class="topo">
+      <div class="marca"><span class="raio" aria-hidden="true"></span><span>Reincidências DPL</span></div>
+      <div class="topo-direita">
+        <span id="usuario" class="muted"></span>
+        <button id="btn-sair" type="button" class="secundario">Sair</button>
+      </div>
+    </header>
+
+    <main class="conteudo">
+      <div class="titulo-linha">
+        <h1>Acompanhamento</h1>
+        <div class="atualiza">
+          <span id="atualizado" class="muted" aria-live="polite"></span>
+          <button id="btn-atualizar" type="button" class="secundario">Atualizar</button>
+        </div>
+      </div>
+
+      <section id="resumo" class="resumo" aria-label="Resumo por situação"></section>
+
+      <section class="filtros" aria-label="Filtros">
+        <div class="campo">
+          <label for="f-busca">Buscar (OE, município, equipe)</label>
+          <input id="f-busca" type="search" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label for="f-situacao">Situação</label>
+          <select id="f-situacao"></select>
+        </div>
+        <div class="campo">
+          <label for="f-fiscal">Fiscal</label>
+          <select id="f-fiscal"></select>
+        </div>
+        <label class="check"><input id="f-inativas" type="checkbox"> Incluir OEs que saíram do top</label>
+      </section>
+
+      <p id="contagem" class="muted" aria-live="polite"></p>
+      <p id="aviso" class="aviso" role="status" hidden></p>
+
+      <div class="tabela-wrap">
+        <table id="tabela">
+          <thead><tr id="cabecalho"></tr></thead>
+          <tbody id="corpo"></tbody>
+        </table>
+      </div>
+      <p id="vazio" class="vazio" hidden>Nenhuma ocorrência com esses filtros.</p>
+    </main>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

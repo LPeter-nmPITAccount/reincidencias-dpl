@@ -1,0 +1,165 @@
+:root {
+  --bg: #f5f8fa;
+  --card: #ffffff;
+  --txt: #1f2a37;
+  --muted: #5b6770;
+  --linha: #d5dde2;
+  --teal: #00879f;
+  --teal-fundo: #e6f3f6;
+  --laranja: #f7983a;
+  --foco: #00879f;
+  --erro: #b3372f;
+  --erro-fundo: #fbeae9;
+  --aviso-fundo: #fef1e2;
+
+  --b-sem-resposta-bg: #fbeae9;  --b-sem-resposta-fg: #8f2a24;
+  --b-aguardando-bg: #fff3cf;    --b-aguardando-fg: #7a5a00;
+  --b-sem-envio-bg: #e9edf0;     --b-sem-envio-fg: #46535c;
+  --b-pendencia-bg: #fef1e2;     --b-pendencia-fg: #9a5200;
+  --b-resolvido-bg: #e8f5ec;     --b-resolvido-fg: #1f6a3f;
+  --b-improcedente-bg: #e6eef8;  --b-improcedente-fg: #2f5486;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1a22;
+    --card: #16232d;
+    --txt: #e8f1f5;
+    --muted: #9db0bb;
+    --linha: #2a3b47;
+    --teal: #35b6cf;
+    --teal-fundo: #11333c;
+    --foco: #35b6cf;
+    --erro: #ff8f87;
+    --erro-fundo: #3a1b19;
+    --aviso-fundo: #3a2b15;
+
+    --b-sem-resposta-bg: #4a1f1c;  --b-sem-resposta-fg: #ffb4ae;
+    --b-aguardando-bg: #43380f;    --b-aguardando-fg: #ffd979;
+    --b-sem-envio-bg: #26343d;     --b-sem-envio-fg: #b8c8d1;
+    --b-pendencia-bg: #4a3216;     --b-pendencia-fg: #ffc27a;
+    --b-resolvido-bg: #17382a;     --b-resolvido-fg: #8fd9ad;
+    --b-improcedente-bg: #1d3350;  --b-improcedente-fg: #a7c4ee;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--txt);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+h1 { font-size: 1.35rem; margin: 0 0 .75rem; }
+.muted { color: var(--muted); }
+
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+/* ---------- Login / sem permissão ---------- */
+.centro { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+.cartao {
+  background: var(--card);
+  border: 1px solid var(--linha);
+  border-radius: 12px;
+  padding: 24px;
+}
+.login { width: 100%; max-width: 380px; }
+.login label { display: block; margin: 12px 0 4px; font-weight: 600; font-size: .9rem; }
+.login input { width: 100%; }
+.login .primario { width: 100%; margin-top: 16px; }
+
+/* ---------- Marca ---------- */
+.marca { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--teal); }
+.raio {
+  width: 14px; height: 22px; background: var(--laranja);
+  clip-path: polygon(60% 0, 0 58%, 42% 58%, 30% 100%, 100% 38%, 56% 38%);
+}
+
+/* ---------- Campos e botões ---------- */
+input[type="email"], input[type="password"], input[type="search"], select {
+  background: var(--card);
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  padding: 9px 10px;
+  min-height: 40px;
+}
+button {
+  border-radius: 8px;
+  border: 1px solid var(--linha);
+  padding: 9px 14px;
+  min-height: 40px;
+  cursor: pointer;
+  background: var(--card);
+}
+button:disabled { opacity: .6; cursor: progress; }
+button.primario { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 600; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) button.primario { color: #06222a; }
+}
+.erro {
+  margin: 12px 0 0; padding: 8px 10px; border-radius: 8px;
+  background: var(--erro-fundo); color: var(--erro); font-size: .9rem;
+}
+.aviso { padding: 8px 10px; border-radius: 8px; background: var(--aviso-fundo); }
+
+/* ---------- Topo ---------- */
+.topo {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--linha);
+}
+.topo-direita { display: flex; align-items: center; gap: 12px; }
+
+.conteudo { padding: 16px; max-width: 1400px; margin: 0 auto; }
+.titulo-linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.titulo-linha h1 { margin: 0; }
+.atualiza { display: flex; align-items: center; gap: 10px; }
+
+/* ---------- Resumo ---------- */
+.resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+.resumo button {
+  text-align: left; padding: 10px 12px; border-radius: 10px;
+  display: flex; flex-direction: column; gap: 2px; background: var(--card);
+}
+.resumo .num { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+.resumo .rot { font-size: .82rem; color: var(--muted); }
+.resumo button[aria-pressed="true"] { border-color: var(--teal); box-shadow: inset 0 0 0 2px var(--teal); }
+
+/* ---------- Filtros ---------- */
+.filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 8px; }
+.campo { display: flex; flex-direction: column; gap: 4px; min-width: 180px; flex: 1 1 200px; }
+.campo label { font-size: .82rem; font-weight: 600; color: var(--muted); }
+.check { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+
+/* ---------- Tabela ---------- */
+.tabela-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--linha); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; min-width: 980px; }
+th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--linha); vertical-align: top; }
+th { background: var(--teal-fundo); font-size: .82rem; white-space: nowrap; position: sticky; top: 0; }
+th button { all: unset; cursor: pointer; font-weight: 700; display: inline-flex; gap: 4px; align-items: center; }
+th button:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+tbody tr:last-child td { border-bottom: 0; }
+tr.inativa td { opacity: .6; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tag-inativa { display: inline-block; margin-left: 6px; font-size: .72rem; color: var(--muted); border: 1px solid var(--linha); border-radius: 999px; padding: 0 6px; }
+.vazio { text-align: center; padding: 28px 0; color: var(--muted); }
+
+/* ---------- Selos de situação ---------- */
+.selo { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.s-nao_respondido { background: var(--b-sem-resposta-bg); color: var(--b-sem-resposta-fg); }
+.s-enviado        { background: var(--b-aguardando-bg);   color: var(--b-aguardando-fg); }
+.s-sem_notificacao{ background: var(--b-sem-envio-bg);    color: var(--b-sem-envio-fg); }
+.s-com_pendencia  { background: var(--b-pendencia-bg);    color: var(--b-pendencia-fg); }
+.s-resolvido      { background: var(--b-resolvido-bg);    color: var(--b-resolvido-fg); }
+.s-improcedente   { background: var(--b-improcedente-bg); color: var(--b-improcedente-fg); }
+
+@media (max-width: 560px) {
+  .conteudo { padding: 12px; }
+  .topo { padding: 10px 12px; }
+}
