@@ -823,7 +823,8 @@
       itemPrevia("Fiscais novos", d.fiscais_novos),
       itemPrevia("Supervisores", d.supervisores_distintos),
       itemPrevia("Coordenadores", d.coordenadores_distintos),
-      itemPrevia("Linhas fora do padrão (ignoradas)", estPendente.resumo.ignoradas)
+      itemPrevia("Linhas fora do padrão (ignoradas)", estPendente.resumo.ignoradas),
+      itemPrevia("Vínculos editados na mão (preservados)", d.vinculos_manuais || 0)
     );
     dl.hidden = false;
 
@@ -840,6 +841,7 @@
     estPodeConfirmar = false;
     $("arquivo-estrutura").value = "";
     let msg = "Estrutura importada: " + d.equipes + " equipes e " + d.vinculos + " vínculos (fiscal/supervisor/coordenador).";
+    if (d.preservados > 0) msg += " " + d.preservados + " vínculo(s) editados na mão foram preservados.";
     if (d.sem_pessoa > 0) msg += " Atenção: " + d.sem_pessoa + " matrícula(s) já pertencem a pessoa de outro papel e não foram vinculadas.";
     statusEst(msg);
     await atualizar();
