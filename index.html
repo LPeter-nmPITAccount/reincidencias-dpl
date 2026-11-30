@@ -58,7 +58,13 @@
       </div>
     </header>
 
+    <nav id="abas" class="abas" aria-label="Seções" hidden>
+      <button type="button" data-vista="acompanhamento" aria-current="page">Acompanhamento</button>
+      <button type="button" data-vista="pessoas">Pessoas</button>
+    </nav>
+
     <main class="conteudo">
+      <div id="vista-acompanhamento">
       <div class="titulo-linha">
         <h1>Acompanhamento</h1>
         <div class="atualiza">
@@ -152,6 +158,98 @@
         </div>
         <div id="pag-botoes" class="pag-botoes"></div>
       </nav>
+      </div>
+
+      <div id="vista-pessoas" hidden>
+        <div class="titulo-linha">
+          <h1>Pessoas</h1>
+          <div class="atualiza">
+            <button id="btn-pes-recarregar" type="button" class="secundario">🔄 Atualizar</button>
+            <button id="btn-pes-nova" type="button" class="primario">➕ Nova pessoa</button>
+          </div>
+        </div>
+        <p class="muted subtitulo">Quem recebe os cards no Telegram. O código de cada pessoa aparece quando ela manda <strong>/start</strong> para o bot. Esta página é só do administrador.</p>
+
+        <section id="pes-resumo" class="legenda pes-resumo" aria-label="Situação dos códigos do Telegram"></section>
+
+        <form id="pes-editor" class="cartao envio" hidden autocomplete="off" aria-labelledby="pes-editor-titulo">
+          <h2 id="pes-editor-titulo">Editar pessoa</h2>
+          <div class="editor-grade">
+            <div class="campo">
+              <label for="pes-nome">Nome</label>
+              <input id="pes-nome" type="text" required maxlength="120" autocomplete="off">
+            </div>
+            <div class="campo">
+              <label for="pes-papel">Papel</label>
+              <select id="pes-papel">
+                <option value="fiscal">Fiscal</option>
+                <option value="supervisor">Supervisor</option>
+                <option value="coordenador">Coordenador</option>
+              </select>
+            </div>
+            <div class="campo" id="pes-campo-matricula">
+              <label for="pes-matricula">Matrícula</label>
+              <input id="pes-matricula" type="text" inputmode="numeric" maxlength="15" autocomplete="off">
+            </div>
+            <label class="check"><input id="pes-ativo" type="checkbox" checked> Ativo</label>
+          </div>
+          <div id="pes-campo-chat" class="campo-chat">
+            <label for="pes-chat" class="rotulo-arquivo">Código do Telegram</label>
+            <input id="pes-chat" type="text" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="o número que o bot mostrou no /start">
+            <p id="pes-chat-info" class="muted"></p>
+            <button id="btn-pes-remover-chat" type="button" class="secundario" hidden>Remover código</button>
+          </div>
+          <p id="pes-editor-status" class="envio-status" role="status" aria-live="polite"></p>
+          <div class="acoes">
+            <button id="btn-pes-salvar" type="submit" class="primario">Salvar</button>
+            <button id="btn-pes-cancelar" type="button" class="secundario">Cancelar</button>
+          </div>
+        </form>
+
+        <section class="filtros" aria-label="Filtros de pessoas">
+          <div class="campo">
+            <label for="pes-f-busca">Buscar (nome ou matrícula)</label>
+            <input id="pes-f-busca" type="search" autocomplete="off">
+          </div>
+          <div class="campo">
+            <label for="pes-f-papel">Papel</label>
+            <select id="pes-f-papel">
+              <option value="">Todos</option>
+              <option value="fiscal">Fiscal</option>
+              <option value="supervisor">Supervisor</option>
+              <option value="coordenador">Coordenador</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="pes-f-chat">Código do Telegram</label>
+            <select id="pes-f-chat">
+              <option value="">Todos</option>
+              <option value="sem">Sem código</option>
+              <option value="teste">ID de teste</option>
+              <option value="ok">Cadastrado</option>
+            </select>
+          </div>
+          <label class="check"><input id="pes-f-inativos" type="checkbox"> Incluir inativos</label>
+        </section>
+
+        <p id="pes-status" class="envio-status" role="status" aria-live="polite"></p>
+        <div class="tabela-wrap">
+          <table id="pes-tabela" class="tabela-pessoas">
+            <thead>
+              <tr>
+                <th scope="col">Nome</th>
+                <th scope="col">Papel</th>
+                <th scope="col">Matrícula</th>
+                <th scope="col" class="num">Equipes</th>
+                <th scope="col">Telegram</th>
+                <th scope="col"><span class="so-leitor">Ações</span></th>
+              </tr>
+            </thead>
+            <tbody id="pes-corpo"></tbody>
+          </table>
+        </div>
+        <p id="pes-vazio" class="vazio" hidden>Ninguém com esses filtros.</p>
+      </div>
     </main>
   </div>
 

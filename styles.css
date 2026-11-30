@@ -340,3 +340,19 @@ h1, .marca, th, td:first-child strong, .sit-total, .leg-num { font-family: var(-
 .selo { display: inline-flex; align-items: center; gap: 7px; }
 .selo::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 6px var(--lamp); }
 td:first-child strong { font-size: 1.02rem; font-weight: 600; }
+
+/* ===== Abas (só para o administrador) e tela de Pessoas ===== */
+.abas { display: flex; gap: 4px; max-width: 1400px; margin: 10px auto 0; padding: 0 16px; border-bottom: 1px solid var(--linha); }
+.abas button { min-height: 38px; padding: 6px 18px; border: 0; border-bottom: 3px solid transparent; border-radius: 10px 10px 0 0; background: transparent; color: var(--muted); font-family: var(--fonte-tec); font-size: 1.02rem; font-weight: 600; }
+.abas button:hover:not([aria-current]) { color: var(--txt); border-color: transparent; }
+.abas button[aria-current="page"] { color: var(--txt); background: var(--card); border-bottom-color: var(--teal); }
+
+.pes-resumo { margin: 14px 0; }
+.pes-resumo .leg { cursor: default; }
+.editor-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: end; margin-top: 8px; }
+.campo-chat { margin-top: 14px; max-width: 460px; }
+.campo-chat input { width: 100%; }
+.campo-chat p { margin: 6px 0 8px; }
+.tabela-pessoas { min-width: 720px; }
+.chat-celula { display: inline-flex; align-items: center; gap: 8px; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -111,6 +111,7 @@
     salvarSessao();
     fecharEnvio();
     fecharEstrutura();
+    limparPessoas();
     if (temporizador) { clearInterval(temporizador); temporizador = null; }
     $("senha").value = "";
     mostrarErroLogin(mensagem || "");
@@ -170,7 +171,8 @@
     $("saudacao").textContent = saudacao(eu.nome);
     $("btn-envio").hidden = !papel.pode_subir_arquivo;
     $("btn-estrutura").hidden = !papel.pode_subir_arquivo;
-    if (!papel.pode_subir_arquivo) { fecharEnvio(); fecharEstrutura(); }
+    $("abas").hidden = !papel.pode_subir_arquivo;
+    if (!papel.pode_subir_arquivo) { fecharEnvio(); fecharEstrutura(); irParaVista("acompanhamento"); }
     mostrar("tela-painel");
     await atualizar();
     if (temporizador) clearInterval(temporizador);
@@ -597,6 +599,7 @@
   }
 
   function alternarEnvio() {
+    if (!$("vista-pessoas").hidden) irParaVista("acompanhamento");
     if ($("envio").hidden) {
       fecharEstrutura();
       $("envio").hidden = false;
@@ -756,6 +759,7 @@
   }
 
   function alternarEstrutura() {
+    if (!$("vista-pessoas").hidden) irParaVista("acompanhamento");
     if ($("estrutura").hidden) {
       fecharEnvio();
       $("estrutura").hidden = false;
@@ -847,6 +851,234 @@
     await atualizar();
   }
 
+  // ---------- Abas e tela de Pessoas (só administrador) ----------
+  const VISTAS = ["acompanhamento", "pessoas"];
+  const PAPEIS_GERENCIAVEIS = ["fiscal", "supervisor", "coordenador"];
+  const ORDEM_PAPEL = { fiscal: 0, supervisor: 1, coordenador: 2 };
+  const ROTULO_PAPEL = { fiscal: "Fiscal", supervisor: "Supervisor", coordenador: "Coordenador" };
+  // Cores das lâmpadas reaproveitadas das situações: verde = ok, âmbar = teste, vermelho = sem código
+  const LAMPADA_CHAT = { ok: "resolvido", teste: "enviado", sem: "nao_respondido" };
+
+  let pessoasDados = [];
+  let pesEditando = null;        // pessoa em edição (null = nova)
+  let pesRemoverArmado = null;   // temporizador do "clique de novo para confirmar"
+  const pesFiltros = { busca: "", papel: "", chat: "", inativos: false };
+
+  const recebeCard = (p) => p.papel === "fiscal" || p.papel === "supervisor";
+
+  function irParaVista(nome) {
+    for (const v of VISTAS) $("vista-" + v).hidden = v !== nome;
+    for (const b of document.querySelectorAll("#abas button")) {
+      if (b.dataset.vista === nome) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    }
+    if (nome === "pessoas") carregarPessoas();
+  }
+
+  function msgFuncao(status, dados) {
+    if (dados && typeof dados.erro === "string") return dados.erro + (dados.com ? " (" + dados.com + ")" : "");
+    if (status === 403) return "Sua conta não tem permissão para esta ação.";
+    return "Não foi possível concluir. Tente de novo.";
+  }
+  const MSG_SEM_SERVIDOR = "Não foi possível falar com o servidor. Confira a função gerenciar-estrutura e a configuração de origem (ALLOWED_ORIGIN).";
+
+  function statusPes(texto, erro) {
+    const p = $("pes-status");
+    p.textContent = texto || "";
+    p.className = "envio-status" + (erro ? " erro" : "");
+  }
+  function statusEditorPes(texto, erro) {
+    const p = $("pes-editor-status");
+    p.textContent = texto || "";
+    p.className = "envio-status" + (erro ? " erro" : "");
+  }
+
+  function limparPessoas() {
+    pessoasDados = [];
+    $("pes-corpo").replaceChildren();
+    $("pes-resumo").replaceChildren();
+    fecharEditorPessoa();
+    statusPes("");
+    irParaVista("acompanhamento");
+  }
+
+  async function carregarPessoas() {
+    statusPes("Carregando…");
+    try {
+      const { status, dados } = await chamarFuncao("gerenciar-estrutura", { acao: "listar" });
+      if (status === 401) return sair("Sua sessão expirou. Entre novamente.");
+      if (status !== 200) return statusPes(msgFuncao(status, dados), true);
+      pessoasDados = (dados.pessoas || []).filter((p) => PAPEIS_GERENCIAVEIS.includes(p.papel));
+      statusPes("Atualizado às " + hora(new Date().toISOString()) + ".");
+      desenharPessoas();
+    } catch (e) {
+      if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+      statusPes(MSG_SEM_SERVIDOR, true);
+    }
+  }
+
+  function chipChat(sit, n, rotulo) {
+    const d = el("div", "leg");
+    d.dataset.sit = LAMPADA_CHAT[sit];
+    d.append(lampada(LAMPADA_CHAT[sit], false), el("span", "leg-num", String(n)), el("span", "leg-rot", rotulo));
+    return d;
+  }
+
+  function desenharPessoas() {
+    // Prontidão: só quem recebe cards (fiscal e supervisor ativos) conta aqui
+    const conta = { ok: 0, sem: 0, teste: 0 };
+    for (const p of pessoasDados) if (p.ativo && recebeCard(p)) conta[p.chat] = (conta[p.chat] || 0) + 1;
+    $("pes-resumo").replaceChildren(
+      chipChat("ok", conta.ok, "Com código"),
+      chipChat("sem", conta.sem, "Sem código"),
+      chipChat("teste", conta.teste, "ID de teste")
+    );
+
+    const q = normalizar(pesFiltros.busca);
+    const lista = pessoasDados
+      .filter((p) => (pesFiltros.inativos || p.ativo))
+      .filter((p) => !pesFiltros.papel || p.papel === pesFiltros.papel)
+      .filter((p) => !pesFiltros.chat || (recebeCard(p) && p.chat === pesFiltros.chat))
+      .filter((p) => !q || normalizar(p.nome + " " + (p.matricula || "")).includes(q))
+      .sort((a, b) => (ORDEM_PAPEL[a.papel] - ORDEM_PAPEL[b.papel]) || a.nome.localeCompare(b.nome, "pt-BR"));
+
+    const corpo = $("pes-corpo");
+    corpo.replaceChildren();
+    for (const p of lista) {
+      const tr = el("tr", p.ativo ? "" : "inativa");
+
+      const tdNome = el("td");
+      tdNome.append(el("strong", "", p.nome));
+      if (!p.ativo) tdNome.append(el("span", "tag-inativa", "inativo"));
+      tr.appendChild(tdNome);
+
+      tr.append(celula(ROTULO_PAPEL[p.papel] || p.papel), celula(txt(p.matricula)), celula(String(p.equipes || 0), "num"));
+
+      const tdChat = el("td");
+      if (recebeCard(p)) {
+        const c = el("span", "chat-celula");
+        const rot = p.chat === "ok" ? "Cadastrado (termina em " + p.chat_final + ")" : p.chat === "teste" ? "ID de teste" : "Sem código";
+        c.append(lampada(LAMPADA_CHAT[p.chat], false), el("span", "", rot));
+        tdChat.appendChild(c);
+      } else {
+        tdChat.append(el("span", "muted", "Não recebe cards"));
+      }
+      tr.appendChild(tdChat);
+
+      const tdAcao = el("td");
+      const b = el("button", "secundario", "Editar");
+      b.type = "button";
+      b.setAttribute("aria-label", "Editar " + p.nome);
+      b.addEventListener("click", () => abrirEditorPessoa(p));
+      tdAcao.appendChild(b);
+      tr.appendChild(tdAcao);
+      corpo.appendChild(tr);
+    }
+    $("pes-vazio").hidden = lista.length > 0;
+    $("pes-tabela").hidden = lista.length === 0;
+  }
+
+  function ajustarCamposEditor() {
+    const papel = $("pes-papel").value;
+    $("pes-campo-matricula").hidden = papel !== "fiscal";
+    $("pes-campo-chat").hidden = papel === "coordenador";
+  }
+
+  function desarmarRemover() {
+    if (pesRemoverArmado) { clearTimeout(pesRemoverArmado); pesRemoverArmado = null; }
+    $("btn-pes-remover-chat").textContent = "Remover código";
+  }
+
+  function abrirEditorPessoa(p) {
+    pesEditando = p || null;
+    desarmarRemover();
+    statusEditorPes("");
+    $("pes-editor-titulo").textContent = p ? "Editar pessoa" : "Nova pessoa";
+    $("pes-nome").value = p ? p.nome : "";
+    $("pes-papel").value = p ? p.papel : "fiscal";
+    $("pes-matricula").value = p && p.matricula ? p.matricula : "";
+    $("pes-ativo").checked = p ? p.ativo : true;
+    $("pes-chat").value = "";
+    $("pes-chat-info").textContent =
+      p && p.chat === "ok" ? "Já tem código (termina em " + p.chat_final + "). Para trocar, digite o novo."
+      : p && p.chat === "teste" ? "Tem um ID de teste. Digite o código real para substituir."
+      : "Ainda sem código. A pessoa manda /start para o bot e informa o número que ele devolver.";
+    $("btn-pes-remover-chat").hidden = !(p && p.chat !== "sem");
+    ajustarCamposEditor();
+    $("pes-editor").hidden = false;
+    $("pes-editor").scrollIntoView({ block: "start" });
+    $("pes-nome").focus();
+  }
+
+  function fecharEditorPessoa() {
+    pesEditando = null;
+    desarmarRemover();
+    $("pes-editor").hidden = true;
+    $("pes-chat").value = "";
+    statusEditorPes("");
+  }
+
+  async function aoSalvarPessoa(ev) {
+    ev.preventDefault();
+    const btn = $("btn-pes-salvar");
+    const papel = $("pes-papel").value;
+    const codigo = $("pes-chat").value.trim();
+    if (codigo && !/^\d{4,15}$/.test(codigo)) {
+      return statusEditorPes("Código inválido. Use só os dígitos que o bot mostrou no /start.", true);
+    }
+    btn.disabled = true;
+    statusEditorPes("Salvando…");
+    try {
+      const corpo = {
+        acao: "salvar_pessoa", nome: $("pes-nome").value, papel,
+        matricula: papel === "fiscal" ? $("pes-matricula").value : "", ativo: $("pes-ativo").checked,
+      };
+      if (pesEditando) corpo.id = pesEditando.id;
+      const r = await chamarFuncao("gerenciar-estrutura", corpo);
+      if (r.status === 401) return sair("Sua sessão expirou. Entre novamente.");
+      if (r.status !== 200) return statusEditorPes(msgFuncao(r.status, r.dados), true);
+
+      if (codigo && papel !== "coordenador") {
+        const r2 = await chamarFuncao("gerenciar-estrutura", { acao: "definir_chat", pessoa_id: r.dados.id, chat_id: codigo });
+        if (r2.status !== 200) {
+          await carregarPessoas();
+          return statusEditorPes("Pessoa salva, mas o código não: " + msgFuncao(r2.status, r2.dados), true);
+        }
+      }
+      await carregarPessoas();
+      fecharEditorPessoa();
+      statusPes("Salvo.");
+    } catch (e) {
+      if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+      statusEditorPes(MSG_SEM_SERVIDOR, true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // Remover o código para de entregar cards à pessoa: pede um segundo clique para confirmar
+  async function aoRemoverCodigo() {
+    if (!pesEditando) return;
+    if (!pesRemoverArmado) {
+      $("btn-pes-remover-chat").textContent = "Clique de novo para confirmar";
+      pesRemoverArmado = setTimeout(desarmarRemover, 5000);
+      return;
+    }
+    desarmarRemover();
+    statusEditorPes("Removendo…");
+    try {
+      const r = await chamarFuncao("gerenciar-estrutura", { acao: "definir_chat", pessoa_id: pesEditando.id, chat_id: null });
+      if (r.status === 401) return sair("Sua sessão expirou. Entre novamente.");
+      if (r.status !== 200) return statusEditorPes(msgFuncao(r.status, r.dados), true);
+      await carregarPessoas();
+      fecharEditorPessoa();
+      statusPes("Código removido.");
+    } catch (e) {
+      if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+      statusEditorPes(MSG_SEM_SERVIDOR, true);
+    }
+  }
+
   // ---------- Tema (automático / claro / escuro) ----------
   function temaAtual() {
     try {
@@ -871,6 +1103,23 @@
       b.addEventListener("click", () => aplicarTema(b.dataset.tema));
     }
     aplicarTema(temaAtual());
+    for (const b of document.querySelectorAll("#abas button")) {
+      b.addEventListener("click", () => irParaVista(b.dataset.vista));
+    }
+    $("btn-pes-recarregar").addEventListener("click", carregarPessoas);
+    $("btn-pes-nova").addEventListener("click", () => abrirEditorPessoa(null));
+    $("btn-pes-cancelar").addEventListener("click", fecharEditorPessoa);
+    $("btn-pes-remover-chat").addEventListener("click", aoRemoverCodigo);
+    $("pes-editor").addEventListener("submit", aoSalvarPessoa);
+    $("pes-papel").addEventListener("change", ajustarCamposEditor);
+    let esperaPes = null;
+    $("pes-f-busca").addEventListener("input", (ev) => {
+      clearTimeout(esperaPes);
+      esperaPes = setTimeout(() => { pesFiltros.busca = ev.target.value; desenharPessoas(); }, 150);
+    });
+    $("pes-f-papel").addEventListener("change", (ev) => { pesFiltros.papel = ev.target.value; desenharPessoas(); });
+    $("pes-f-chat").addEventListener("change", (ev) => { pesFiltros.chat = ev.target.value; desenharPessoas(); });
+    $("pes-f-inativos").addEventListener("change", (ev) => { pesFiltros.inativos = ev.target.checked; desenharPessoas(); });
     $("btn-estrutura").addEventListener("click", alternarEstrutura);
     $("btn-fechar-est").addEventListener("click", fecharEstrutura);
     $("arquivo-estrutura").addEventListener("change", aoEscolherEstrutura);
