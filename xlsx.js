@@ -103,7 +103,29 @@
 
   // ---------- Principal ----------
   // Devolve uma lista de objetos { "OE": "...", "EQUIPE": "...", ... } (valores como texto).
-  async function ler(buf) {
+  // Descobre qual arquivo é a PRIMEIRA aba (na ordem do workbook); cai para sheet1.xml se não achar
+  async function primeiraAba(buf, entradas) {
+    try {
+      const wb = lerXml(await lerTexto(buf, entradas.get("xl/workbook.xml")));
+      const rels = lerXml(await lerTexto(buf, entradas.get("xl/_rels/workbook.xml.rels")));
+      const aba = wb.getElementsByTagNameNS(NS, "sheet")[0];
+      const id = aba && aba.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+      for (const r of rels.getElementsByTagName("Relationship")) {
+        if (r.getAttribute("Id") === id) {
+          const alvo = r.getAttribute("Target").replace(/^\//, "");
+          const nome = alvo.startsWith("xl/") ? alvo : "xl/" + alvo;
+          if (entradas.has(nome)) return nome;
+        }
+      }
+    } catch (_) { /* usa o padrão abaixo */ }
+    if (entradas.has("xl/worksheets/sheet1.xml")) return "xl/worksheets/sheet1.xml";
+    return [...entradas.keys()].filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort()[0] || null;
+  }
+
+  // opcoes.cabecalho: texto da célula que identifica a linha de cabeçalho (padrão "OE").
+  // Sem diferenciar maiúsculas de minúsculas.
+  async function ler(buf, opcoes) {
+    const marcador = String((opcoes && opcoes.cabecalho) || "OE").trim().toLowerCase();
     const entradas = listarEntradas(buf);
 
     const compartilhadas = [];
@@ -113,10 +135,7 @@
       for (const si of doc.getElementsByTagNameNS(NS, "si")) compartilhadas.push(textoDe(si));
     }
 
-    let nomeAba = entradas.has("xl/worksheets/sheet1.xml") ? "xl/worksheets/sheet1.xml" : null;
-    if (!nomeAba) {
-      nomeAba = [...entradas.keys()].filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort()[0] || null;
-    }
+    const nomeAba = await primeiraAba(buf, entradas);
     if (!nomeAba) throw new Error("sem-planilha");
 
     const aba = lerXml(await lerTexto(buf, entradas.get(nomeAba)));
@@ -143,8 +162,8 @@
       if (temAlgo) matriz.push(Array.from(valores, (x) => x ?? ""));
     }
 
-    // Cabeçalho = primeira linha que tem a célula "OE"
-    const h = matriz.findIndex((l) => l.some((c) => String(c).trim() === "OE"));
+    // Cabeçalho = primeira linha que tem a célula marcadora (padrão "OE")
+    const h = matriz.findIndex((l) => l.some((c) => String(c).trim().toLowerCase() === marcador));
     if (h < 0) throw new Error("sem-cabecalho");
     const cab = matriz[h].map((c) => String(c).trim());
 

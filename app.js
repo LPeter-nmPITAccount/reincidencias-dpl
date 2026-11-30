@@ -110,6 +110,7 @@
     linhas = [];
     salvarSessao();
     fecharEnvio();
+    fecharEstrutura();
     if (temporizador) { clearInterval(temporizador); temporizador = null; }
     $("senha").value = "";
     mostrarErroLogin(mensagem || "");
@@ -167,7 +168,8 @@
     }
     $("usuario").textContent = eu.nome + " (" + papel.nome + ")";
     $("btn-envio").hidden = !papel.pode_subir_arquivo;
-    if (!papel.pode_subir_arquivo) fecharEnvio();
+    $("btn-estrutura").hidden = !papel.pode_subir_arquivo;
+    if (!papel.pode_subir_arquivo) { fecharEnvio(); fecharEstrutura(); }
     mostrar("tela-painel");
     await atualizar();
     if (temporizador) clearInterval(temporizador);
@@ -553,6 +555,7 @@
 
   function alternarEnvio() {
     if ($("envio").hidden) {
+      fecharEstrutura();
       $("envio").hidden = false;
       $("btn-envio").setAttribute("aria-expanded", "true");
       $("arquivo").focus();
@@ -577,14 +580,18 @@
     return { status: resp.status, dados };
   }
 
-  function mensagemErroEnvio(status, dados) {
+  function mensagemErroEnvio(status, dados, tipo) {
     if (status === 403) return "Sua conta não tem permissão para enviar arquivos.";
     if (status === 409) return "Este arquivo (mesmo conteúdo) já foi importado.";
     if (status === 413) return "Arquivo grande demais para enviar.";
     if (status === 422 && Array.isArray(dados.faltando)) {
       return "O arquivo não tem as colunas esperadas: " + dados.faltando.join(", ") + ".";
     }
-    if (status === 422) return "O arquivo não parece ser o export esperado do Único.";
+    if (status === 422) {
+      return tipo === "estrutura"
+        ? "O arquivo não parece ser a estrutura esperada (Total Consolidado)."
+        : "O arquivo não parece ser o export esperado do Único.";
+    }
     return "Não foi possível importar agora. Tente de novo.";
   }
 
@@ -676,8 +683,155 @@
     await atualizar();
   }
 
+  // ---------- Envio da estrutura (Total Consolidado) ----------
+  let estPendente = null;       // { linhas, resumo } montado no navegador, aguardando confirmação
+  let estPodeConfirmar = false;
+
+  function statusEst(texto, erro) {
+    const p = $("est-status");
+    p.textContent = texto || "";
+    p.className = "envio-status" + (erro ? " erro" : "");
+  }
+
+  function limparPreviaEst() {
+    $("est-previa").replaceChildren();
+    $("est-previa").hidden = true;
+    $("est-semfiscal").hidden = true;
+    $("est-semfiscal-lista").textContent = "";
+    estPodeConfirmar = false;
+    $("btn-confirmar-est").disabled = true;
+  }
+
+  function fecharEstrutura() {
+    estPendente = null;
+    limparPreviaEst();
+    statusEst("");
+    $("arquivo-estrutura").value = "";
+    $("arquivo-estrutura").disabled = false;
+    $("estrutura").hidden = true;
+    $("btn-estrutura").setAttribute("aria-expanded", "false");
+  }
+
+  function alternarEstrutura() {
+    if ($("estrutura").hidden) {
+      fecharEnvio();
+      $("estrutura").hidden = false;
+      $("btn-estrutura").setAttribute("aria-expanded", "true");
+      $("arquivo-estrutura").focus();
+    } else {
+      fecharEstrutura();
+    }
+  }
+
+  async function aoEscolherEstrutura(ev) {
+    const arq = ev.target.files && ev.target.files[0];
+    estPendente = null;
+    limparPreviaEst();
+    if (!arq) return statusEst("");
+    if (!/\.xlsx$/i.test(arq.name)) return statusEst("Escolha um arquivo .xlsx.", true);
+    if (arq.size > MAX_ARQUIVO) return statusEst("Arquivo grande demais (máximo 10 MB).", true);
+
+    statusEst("Lendo o arquivo…");
+    let r;
+    try {
+      const brutas = await window.LerXlsx.ler(await arq.arrayBuffer(), { cabecalho: "prefixo" });
+      r = window.Estrutura.gerar(brutas);
+    } catch (e) {
+      if (String(e.message).startsWith("colunas:")) {
+        return statusEst("Não achei a coluna “prefixo”. Confirme que é o Total Consolidado.", true);
+      }
+      return statusEst("Não consegui ler este arquivo. Confirme que é o Total Consolidado (.xlsx), sem alterações.", true);
+    }
+    if (r.equipes.length === 0) return statusEst("Nenhuma equipe com prefixo válido neste arquivo.", true);
+
+    estPendente = { linhas: r.equipes, resumo: r.resumo };
+    statusEst("Arquivo lido: " + r.equipes.length + " equipes. Conferindo com o servidor…");
+    await enviarEstrutura(false);
+  }
+
+  async function enviarEstrutura(confirmar) {
+    if (!estPendente) return;
+    $("btn-confirmar-est").disabled = true;
+    $("arquivo-estrutura").disabled = true;
+    try {
+      const { status, dados } = await chamarFuncao("importar-estrutura", { confirmar, linhas: estPendente.linhas });
+      if (status === 401) return sair("Sua sessão expirou. Entre novamente.");
+      if (status !== 200) {
+        if (status === 403) estPodeConfirmar = false;
+        return statusEst(mensagemErroEnvio(status, dados, "estrutura"), true);
+      }
+      if (confirmar) await concluirEstrutura(dados);
+      else mostrarPreviaEst(dados);
+    } catch (e) {
+      if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+      statusEst("Não foi possível falar com o servidor. Se continuar assim, o administrador precisa conferir a configuração de origem (ALLOWED_ORIGIN) e a função importar-estrutura.", true);
+    } finally {
+      $("arquivo-estrutura").disabled = false;
+      $("btn-confirmar-est").disabled = !(estPendente && estPodeConfirmar);
+    }
+  }
+
+  function mostrarPreviaEst(d) {
+    const dl = $("est-previa");
+    dl.replaceChildren(
+      itemPrevia("Equipes", d.equipes),
+      itemPrevia("Equipes novas", d.equipes_novas),
+      itemPrevia("Fiscais", d.fiscais_distintos),
+      itemPrevia("Fiscais novos", d.fiscais_novos),
+      itemPrevia("Supervisores", d.supervisores_distintos),
+      itemPrevia("Coordenadores", d.coordenadores_distintos),
+      itemPrevia("Linhas fora do padrão (ignoradas)", estPendente.resumo.ignoradas)
+    );
+    dl.hidden = false;
+
+    const semFiscal = Array.isArray(d.equipes_sem_fiscal) ? d.equipes_sem_fiscal : [];
+    $("est-semfiscal").hidden = semFiscal.length === 0;
+    $("est-semfiscal-lista").textContent = semFiscal.join(", ");
+
+    estPodeConfirmar = true;
+    statusEst("Confira os números e clique em “Confirmar importação”. Nada foi gravado ainda.");
+  }
+
+  async function concluirEstrutura(d) {
+    estPendente = null;
+    estPodeConfirmar = false;
+    $("arquivo-estrutura").value = "";
+    let msg = "Estrutura importada: " + d.equipes + " equipes e " + d.vinculos + " vínculos (fiscal/supervisor/coordenador).";
+    if (d.sem_pessoa > 0) msg += " Atenção: " + d.sem_pessoa + " matrícula(s) já pertencem a pessoa de outro papel e não foram vinculadas.";
+    statusEst(msg);
+    await atualizar();
+  }
+
+  // ---------- Tema (automático / claro / escuro) ----------
+  const TEMAS = [["auto", "automático"], ["light", "claro"], ["dark", "escuro"]];
+  function temaAtual() {
+    try {
+      const t = localStorage.getItem("tema");
+      return t === "light" || t === "dark" ? t : "auto";
+    } catch (_) { return document.documentElement.getAttribute("data-theme") || "auto"; }
+  }
+  function aplicarTema(t) {
+    if (t === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t);
+    try {
+      if (t === "auto") localStorage.removeItem("tema"); else localStorage.setItem("tema", t);
+    } catch (_) { /* vale só nesta visita */ }
+    const rotulo = TEMAS.find((x) => x[0] === t)[1];
+    $("btn-tema").textContent = "Tema: " + rotulo;
+  }
+  function alternarTema() {
+    const i = TEMAS.findIndex((x) => x[0] === temaAtual());
+    aplicarTema(TEMAS[(i + 1) % TEMAS.length][0]);
+  }
+
   // ---------- Início ----------
   function ligarEventos() {
+    $("btn-tema").addEventListener("click", alternarTema);
+    aplicarTema(temaAtual());
+    $("btn-estrutura").addEventListener("click", alternarEstrutura);
+    $("btn-fechar-est").addEventListener("click", fecharEstrutura);
+    $("arquivo-estrutura").addEventListener("change", aoEscolherEstrutura);
+    $("btn-confirmar-est").addEventListener("click", () => enviarEstrutura(true));
     $("btn-csv").addEventListener("click", () => exportar("csv"));
     $("btn-xlsx").addEventListener("click", () => exportar("xlsx"));
     $("btn-envio").addEventListener("click", alternarEnvio);

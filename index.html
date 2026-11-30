@@ -8,6 +8,7 @@
   <title>Reincidências DPL</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
+  <script src="tema.js"></script>
 </head>
 <body>
   <!-- Login -->
@@ -39,7 +40,9 @@
       <div class="marca"><span class="raio" aria-hidden="true"></span><span>Reincidências DPL</span></div>
       <div class="topo-direita">
         <span id="usuario" class="muted"></span>
-        <button id="btn-envio" type="button" class="secundario" hidden aria-expanded="false" aria-controls="envio">Enviar arquivo</button>
+        <button id="btn-tema" type="button" class="secundario" aria-label="Alternar tema claro, escuro ou automático">Tema: automático</button>
+        <button id="btn-envio" type="button" class="secundario" hidden aria-expanded="false" aria-controls="envio">Enviar ocorrências</button>
+        <button id="btn-estrutura" type="button" class="secundario" hidden aria-expanded="false" aria-controls="estrutura">Enviar estrutura</button>
         <button id="btn-sair" type="button" class="secundario">Sair</button>
       </div>
     </header>
@@ -69,6 +72,23 @@
         <div class="acoes">
           <button id="btn-confirmar" type="button" class="primario" disabled>Confirmar importação</button>
           <button id="btn-fechar-envio" type="button" class="secundario">Fechar</button>
+        </div>
+      </section>
+
+      <section id="estrutura" class="cartao envio" hidden aria-labelledby="estrutura-titulo">
+        <h2 id="estrutura-titulo">Enviar estrutura (fiscais, supervisores e coordenadores)</h2>
+        <p class="muted">Escolha o arquivo <strong>Total Consolidado</strong> (.xlsx). Ele é lido aqui no navegador: CPF, eletricistas, placas e contatos <strong>não saem do seu computador</strong>. Só o resumo por equipe (prefixo, fiscal, supervisor e coordenador) é enviado. Nada é gravado antes de você confirmar.</p>
+        <label for="arquivo-estrutura" class="rotulo-arquivo">Arquivo .xlsx</label>
+        <input id="arquivo-estrutura" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+        <p id="est-status" class="envio-status" role="status" aria-live="polite"></p>
+        <dl id="est-previa" class="previa" hidden></dl>
+        <div id="est-semfiscal" hidden>
+          <p class="muted">Equipes sem fiscal (não receberão card até terem fiscal):</p>
+          <p id="est-semfiscal-lista" class="lista-prefixos"></p>
+        </div>
+        <div class="acoes">
+          <button id="btn-confirmar-est" type="button" class="primario" disabled>Confirmar importação</button>
+          <button id="btn-fechar-est" type="button" class="secundario">Fechar</button>
         </div>
       </section>
 
@@ -127,6 +147,7 @@
   <script src="config.js"></script>
   <script src="xlsx.js"></script>
   <script src="export.js"></script>
+  <script src="estrutura.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

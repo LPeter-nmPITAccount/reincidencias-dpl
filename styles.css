@@ -8,6 +8,7 @@
   --teal-fundo: #e6f3f6;
   --laranja: #f7983a;
   --foco: #00879f;
+  --on-teal: #ffffff;
   --erro: #b3372f;
   --erro-fundo: #fbeae9;
   --aviso-fundo: #fef1e2;
@@ -40,8 +41,34 @@
     --b-pendencia-bg: #4a3216;     --b-pendencia-fg: #ffc27a;
     --b-resolvido-bg: #17382a;     --b-resolvido-fg: #8fd9ad;
     --b-improcedente-bg: #1d3350;  --b-improcedente-fg: #a7c4ee;
+    --on-teal: #06222a;
+    color-scheme: dark;
   }
 }
+
+:root[data-theme="dark"] {
+  --bg: #0f1a22;
+  --card: #16232d;
+  --txt: #e8f1f5;
+  --muted: #9db0bb;
+  --linha: #2a3b47;
+  --teal: #35b6cf;
+  --teal-fundo: #11333c;
+  --foco: #35b6cf;
+  --erro: #ff8f87;
+  --erro-fundo: #3a1b19;
+  --aviso-fundo: #3a2b15;
+
+  --b-sem-resposta-bg: #4a1f1c;  --b-sem-resposta-fg: #ffb4ae;
+  --b-aguardando-bg: #43380f;    --b-aguardando-fg: #ffd979;
+  --b-sem-envio-bg: #26343d;     --b-sem-envio-fg: #b8c8d1;
+  --b-pendencia-bg: #4a3216;     --b-pendencia-fg: #ffc27a;
+  --b-resolvido-bg: #17382a;     --b-resolvido-fg: #8fd9ad;
+  --b-improcedente-bg: #1d3350;  --b-improcedente-fg: #a7c4ee;
+  --on-teal: #06222a;
+  color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -99,10 +126,7 @@ button {
   background: var(--card);
 }
 button:disabled { opacity: .6; cursor: progress; }
-button.primario { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 600; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) button.primario { color: #06222a; }
-}
+button.primario { background: var(--teal); border-color: var(--teal); color: var(--on-teal); font-weight: 600; }
 .erro {
   margin: 12px 0 0; padding: 8px 10px; border-radius: 8px;
   background: var(--erro-fundo); color: var(--erro); font-size: .9rem;
@@ -195,10 +219,7 @@ td:first-child { padding-left: 14px; }
 .pag-tamanho select { min-height: 36px; padding: 4px 8px; }
 .pag-botoes { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .pag-btn { min-width: 38px; min-height: 36px; padding: 4px 10px; }
-.pag-btn.atual { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 700; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .pag-btn.atual { color: #06222a; }
-}
+.pag-btn.atual { background: var(--teal); border-color: var(--teal); color: var(--on-teal); font-weight: 700; }
 .pag-gap { padding: 0 4px; color: var(--muted); }
 
 /* ---------- Exportação ---------- */
