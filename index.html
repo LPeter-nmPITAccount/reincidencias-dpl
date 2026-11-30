@@ -53,6 +53,8 @@
         </div>
       </div>
 
+      <p class="muted subtitulo">Ocorrências reincidentes e a resposta de cada fiscal. Clique em um cartão para filtrar por situação.</p>
+
       <section id="envio" class="cartao envio" hidden aria-labelledby="envio-titulo">
         <h2 id="envio-titulo">Enviar arquivo do Único</h2>
         <p class="muted">Escolha o arquivo <strong>TOP - OCORRÊNCIAS ATIVAS.xlsx</strong>. Ele é lido aqui no navegador e só as colunas necessárias são enviadas. Nada é gravado antes de você confirmar.</p>
@@ -86,6 +88,7 @@
           <select id="f-fiscal"></select>
         </div>
         <label class="check"><input id="f-inativas" type="checkbox"> Incluir OEs que saíram do top</label>
+        <button id="btn-limpar" type="button" class="secundario">Limpar filtros</button>
       </section>
 
       <div class="linha-contagem">
@@ -104,7 +107,20 @@
           <tbody id="corpo"></tbody>
         </table>
       </div>
-      <p id="vazio" class="vazio" hidden>Nenhuma ocorrência com esses filtros.</p>
+      <p id="vazio" class="vazio" hidden>Nenhuma ocorrência com esses filtros. Use “Limpar filtros” para ver todas.</p>
+
+      <nav id="paginacao" class="paginacao" aria-label="Paginação da tabela" hidden>
+        <span id="pag-info" class="muted" aria-live="polite"></span>
+        <div class="pag-tamanho">
+          <label for="f-por-pagina">Linhas por página</label>
+          <select id="f-por-pagina">
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="35">35</option>
+          </select>
+        </div>
+        <div id="pag-botoes" class="pag-botoes"></div>
+      </nav>
     </main>
   </div>
 

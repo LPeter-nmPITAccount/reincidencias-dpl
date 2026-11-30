@@ -25,6 +25,20 @@
   const filtros = { busca: "", situacao: "", fiscal: "", inativas: false };
   let temporizador = null;
 
+  // Paginação (a escolha de linhas por página fica lembrada neste navegador)
+  const OPCOES_POR_PAGINA = [10, 20, 35];
+  let pagina = 1;
+  let porPagina = lerPorPagina();
+  function lerPorPagina() {
+    try {
+      const n = Number(localStorage.getItem("porPagina"));
+      return OPCOES_POR_PAGINA.includes(n) ? n : 20;
+    } catch (_) { return 20; }
+  }
+  function guardarPorPagina(n) {
+    try { localStorage.setItem("porPagina", String(n)); } catch (_) { /* sem armazenamento: vale só nesta visita */ }
+  }
+
   // ---------- Armazenamento da sessão (some ao fechar a aba) ----------
   function salvarSessao() {
     try {
@@ -282,11 +296,12 @@
     const itens = [["", "Todas", base.length]]
       .concat(Object.entries(SITUACOES).sort((a, b) => a[1].ordem - b[1].ordem).map(([k, v]) => [k, v.rotulo, contagem[k] || 0]));
     for (const [chave, rotulo, n] of itens) {
-      const b = el("button");
+      const b = el("button", "sit-" + (chave || "todas"));
       b.type = "button";
       b.setAttribute("aria-pressed", String(filtros.situacao === chave));
       b.append(el("span", "num", String(n)), el("span", "rot", rotulo));
       b.addEventListener("click", () => {
+        pagina = 1;
         filtros.situacao = filtros.situacao === chave ? "" : chave;
         $("f-situacao").value = filtros.situacao;
         desenhar();
@@ -306,6 +321,7 @@
       const b = el("button", "", c.titulo + (ativa ? (ordem.direcao === 1 ? " ▲" : " ▼") : ""));
       b.type = "button";
       b.addEventListener("click", () => {
+        pagina = 1;
         ordem = ordem.chave === c.chave ? { chave: c.chave, direcao: -ordem.direcao } : { chave: c.chave, direcao: 1 };
         desenhar();
       });
@@ -317,7 +333,7 @@
   function celula(texto, classe) { return el("td", classe || "", texto); }
 
   function desenharLinha(r) {
-    const tr = el("tr", r.ativa === false ? "inativa" : "");
+    const tr = el("tr", "l-" + (SITUACOES[r.situacao] ? r.situacao : "sem_notificacao") + (r.ativa === false ? " inativa" : ""));
 
     const tdOe = el("td");
     tdOe.append(el("strong", "", txt(r.oe_numero) + (r.oe_sufixo ? " (" + r.oe_sufixo + ")" : "")));
@@ -329,7 +345,15 @@
       celula(txt(r.equipe)),
       celula(r.fiscal ? r.fiscal : "Sem fiscal cadastrado")
     );
-    tr.appendChild(celula(`${r.r07} / ${r.r30} / ${r.r90}`));
+    const tdReinc = el("td");
+    const chips = el("div", "chips");
+    for (const [rot, val, prazo] of [["7d", r.r07, "7 dias"], ["30d", r.r30, "30 dias"], ["90d", r.r90, "90 dias"]]) {
+      const chip = el("span", "chip" + (val > 0 ? " ativo" : ""), rot + " " + (val || 0));
+      chip.title = "Reincidências nos últimos " + prazo;
+      chips.appendChild(chip);
+    }
+    tdReinc.appendChild(chips);
+    tr.appendChild(tdReinc);
     tr.appendChild(celula(txt(r.clts), "num"));
 
     const tdSit = el("td");
@@ -353,16 +377,61 @@
 
     const exibidas = (filtros.situacao ? base.filter((r) => r.situacao === filtros.situacao) : base).slice().sort(comparar);
 
+    const totalPaginas = Math.max(1, Math.ceil(exibidas.length / porPagina));
+    if (pagina > totalPaginas) pagina = totalPaginas;
+    if (pagina < 1) pagina = 1;
+    const daPagina = exibidas.slice((pagina - 1) * porPagina, pagina * porPagina);
+
     const corpo = $("corpo");
     corpo.replaceChildren();
     const frag = document.createDocumentFragment();
-    for (const r of exibidas) frag.appendChild(desenharLinha(r));
+    for (const r of daPagina) frag.appendChild(desenharLinha(r));
     corpo.appendChild(frag);
 
-    exibidasAtuais = exibidas;
+    exibidasAtuais = exibidas; // a exportação leva todas as linhas filtradas, não só a página
     $("vazio").hidden = exibidas.length > 0;
     $("tabela").hidden = exibidas.length === 0;
-    $("contagem").textContent = "Mostrando " + exibidas.length + " de " + linhas.length + " ocorrências";
+    $("contagem").textContent = exibidas.length + " ocorrências com estes filtros (" + linhas.length + " no total)";
+    desenharPaginacao(exibidas.length, totalPaginas);
+  }
+
+  function desenharPaginacao(total, totalPaginas) {
+    $("paginacao").hidden = total === 0;
+    const ini = (pagina - 1) * porPagina + 1;
+    const fim = Math.min(pagina * porPagina, total);
+    $("pag-info").textContent = total ? "Mostrando " + ini + "–" + fim + " de " + total : "";
+    $("f-por-pagina").value = String(porPagina);
+
+    const cont = $("pag-botoes");
+    cont.replaceChildren();
+    cont.hidden = totalPaginas <= 1;
+
+    const botao = (rotulo, alvo, opcoes) => {
+      const o = opcoes || {};
+      const b = el("button", "pag-btn" + (o.atual ? " atual" : ""), rotulo);
+      b.type = "button";
+      b.disabled = !!o.desativado;
+      if (o.aria) b.setAttribute("aria-label", o.aria);
+      if (o.atual) b.setAttribute("aria-current", "page");
+      b.addEventListener("click", () => {
+        pagina = alvo;
+        desenhar();
+        document.querySelector(".tabela-wrap").scrollIntoView({ block: "start" });
+      });
+      return b;
+    };
+
+    cont.appendChild(botao("‹", pagina - 1, { desativado: pagina === 1, aria: "Página anterior" }));
+    const mostrar = [...new Set([1, pagina - 1, pagina, pagina + 1, totalPaginas])]
+      .filter((n) => n >= 1 && n <= totalPaginas)
+      .sort((a, b) => a - b);
+    let anterior = 0;
+    for (const n of mostrar) {
+      if (n - anterior > 1) cont.appendChild(el("span", "pag-gap", "…"));
+      cont.appendChild(botao(String(n), n, { atual: n === pagina, aria: "Página " + n }));
+      anterior = n;
+    }
+    cont.appendChild(botao("›", pagina + 1, { desativado: pagina === totalPaginas, aria: "Próxima página" }));
   }
 
   // ---------- Exportar a tabela (CSV / Excel) ----------
@@ -624,11 +693,24 @@
     let espera = null;
     $("f-busca").addEventListener("input", (ev) => {
       clearTimeout(espera);
-      espera = setTimeout(() => { filtros.busca = ev.target.value; desenhar(); }, 150);
+      espera = setTimeout(() => { pagina = 1; filtros.busca = ev.target.value; desenhar(); }, 150);
     });
-    $("f-situacao").addEventListener("change", (ev) => { filtros.situacao = ev.target.value; desenhar(); });
-    $("f-fiscal").addEventListener("change", (ev) => { filtros.fiscal = ev.target.value; desenhar(); });
-    $("f-inativas").addEventListener("change", (ev) => { filtros.inativas = ev.target.checked; desenhar(); });
+    $("f-situacao").addEventListener("change", (ev) => { pagina = 1; filtros.situacao = ev.target.value; desenhar(); });
+    $("f-fiscal").addEventListener("change", (ev) => { pagina = 1; filtros.fiscal = ev.target.value; desenhar(); });
+    $("f-inativas").addEventListener("change", (ev) => { pagina = 1; filtros.inativas = ev.target.checked; desenhar(); });
+    $("f-por-pagina").addEventListener("change", (ev) => {
+      const n = Number(ev.target.value);
+      porPagina = OPCOES_POR_PAGINA.includes(n) ? n : 20;
+      guardarPorPagina(porPagina);
+      pagina = 1;
+      desenhar();
+    });
+    $("btn-limpar").addEventListener("click", () => {
+      pagina = 1;
+      filtros.busca = ""; filtros.situacao = ""; filtros.fiscal = ""; filtros.inativas = false;
+      $("f-busca").value = ""; $("f-situacao").value = ""; $("f-fiscal").value = ""; $("f-inativas").checked = false;
+      desenhar();
+    });
   }
 
   async function iniciar() {
