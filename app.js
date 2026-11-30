@@ -116,6 +116,9 @@
     $("senha").value = "";
     mostrarErroLogin(mensagem || "");
     mostrar("tela-login");
+    ehAdmin = false;
+    document.title = "Reincidências DPL";
+    if (!mensagem) history.replaceState(null, "", location.pathname + location.search);
   }
 
   function mostrarErroLogin(texto) {
@@ -169,11 +172,10 @@
     }
     $("usuario").textContent = eu.nome + " (" + papel.nome + ")";
     $("saudacao").textContent = saudacao(eu.nome);
-    $("btn-envio").hidden = !papel.pode_subir_arquivo;
-    $("btn-estrutura").hidden = !papel.pode_subir_arquivo;
-    $("abas").hidden = !papel.pode_subir_arquivo;
-    if (!papel.pode_subir_arquivo) { fecharEnvio(); fecharEstrutura(); irParaVista("acompanhamento"); }
+    ehAdmin = !!papel.pode_subir_arquivo;
+    $("abas").hidden = !ehAdmin;
     mostrar("tela-painel");
+    aplicarRota(false);
     await atualizar();
     if (temporizador) clearInterval(temporizador);
     temporizador = setInterval(() => {
@@ -594,20 +596,6 @@
     statusEnvio("");
     $("arquivo").value = "";
     $("arquivo").disabled = false;
-    $("envio").hidden = true;
-    $("btn-envio").setAttribute("aria-expanded", "false");
-  }
-
-  function alternarEnvio() {
-    if (!$("vista-pessoas").hidden) irParaVista("acompanhamento");
-    if ($("envio").hidden) {
-      fecharEstrutura();
-      $("envio").hidden = false;
-      $("btn-envio").setAttribute("aria-expanded", "true");
-      $("arquivo").focus();
-    } else {
-      fecharEnvio();
-    }
   }
 
   async function chamarFuncao(nome, corpo) {
@@ -726,6 +714,7 @@
       "Importação concluída: " + d.total_linhas + " ocorrências (" + d.novas + " novas, " + d.atualizadas +
       " atualizadas), " + d.total_reincidentes + " reincidentes e " + d.inativadas + " que saíram do top."
     );
+    carregarImportacoes();
     await atualizar();
   }
 
@@ -754,20 +743,6 @@
     statusEst("");
     $("arquivo-estrutura").value = "";
     $("arquivo-estrutura").disabled = false;
-    $("estrutura").hidden = true;
-    $("btn-estrutura").setAttribute("aria-expanded", "false");
-  }
-
-  function alternarEstrutura() {
-    if (!$("vista-pessoas").hidden) irParaVista("acompanhamento");
-    if ($("estrutura").hidden) {
-      fecharEnvio();
-      $("estrutura").hidden = false;
-      $("btn-estrutura").setAttribute("aria-expanded", "true");
-      $("arquivo-estrutura").focus();
-    } else {
-      fecharEstrutura();
-    }
   }
 
   async function aoEscolherEstrutura(ev) {
@@ -852,13 +827,14 @@
   }
 
   // ---------- Abas e tela de Pessoas (só administrador) ----------
-  const VISTAS = ["acompanhamento", "pessoas", "equipes"];
+  const VISTAS = ["acompanhamento", "pessoas", "equipes", "importacoes"];
   const PAPEIS_GERENCIAVEIS = ["fiscal", "supervisor", "coordenador"];
   const ORDEM_PAPEL = { fiscal: 0, supervisor: 1, coordenador: 2 };
   const ROTULO_PAPEL = { fiscal: "Fiscal", supervisor: "Supervisor", coordenador: "Coordenador" };
   // Cores das lâmpadas reaproveitadas das situações: verde = ok, âmbar = teste, vermelho = sem código
   const LAMPADA_CHAT = { ok: "resolvido", teste: "enviado", sem: "nao_respondido" };
 
+  let ehAdmin = false;
   let pessoasDados = [];
   let equipesDados = [];
   let pesEditando = null;        // pessoa em edição (null = nova)
@@ -867,13 +843,70 @@
 
   const recebeCard = (p) => p.papel === "fiscal" || p.papel === "supervisor";
 
-  function irParaVista(nome) {
+  const ROTULO_VISTA = { acompanhamento: "Acompanhamento", pessoas: "Pessoas", equipes: "Equipes", importacoes: "Importações" };
+
+  // A tela vem do endereço (#/pessoas, #/equipes...): F5, "voltar" e links funcionam
+  function rotaAtual() {
+    const nome = location.hash.replace(/^#\/?/, "");
+    return VISTAS.includes(nome) ? nome : "acompanhamento";
+  }
+
+  function mostrarVista(nome, focar) {
     for (const v of VISTAS) $("vista-" + v).hidden = v !== nome;
     for (const b of document.querySelectorAll("#abas button")) {
       if (b.dataset.vista === nome) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
     }
+    document.title = ROTULO_VISTA[nome] + " - Reincidências DPL";
     if (nome === "pessoas" || nome === "equipes") carregarPessoas();
+    if (nome === "importacoes") carregarImportacoes();
+    if (focar) {
+      const titulo = document.querySelector("#vista-" + nome + " h1");
+      if (titulo) titulo.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function aplicarRota(focar) {
+    if ($("tela-painel").hidden) return;
+    let nome = rotaAtual();
+    if (!ehAdmin && nome !== "acompanhamento") {   // só o administrador vê as outras telas
+      nome = "acompanhamento";
+      history.replaceState(null, "", "#/acompanhamento");
+    }
+    mostrarVista(nome, focar);
+  }
+
+  function irParaVista(nome) {
+    if (location.hash === "#/" + nome) aplicarRota(true);
+    else location.hash = "#/" + nome;   // dispara o hashchange, que mostra a tela
+  }
+
+  async function carregarImportacoes() {
+    const st = $("imp-status");
+    st.textContent = "Carregando…";
+    st.className = "envio-status";
+    try {
+      const lista = await consultar("/rest/v1/importacoes?select=arquivo_nome,total_linhas,total_reincidentes,criado_em,pessoas(nome)&order=criado_em.desc&limit=10");
+      const corpo = $("imp-corpo");
+      corpo.replaceChildren();
+      for (const i of lista) {
+        const tr = el("tr");
+        tr.append(
+          celula(txt(i.arquivo_nome)),
+          celula(i.pessoas && i.pessoas.nome ? i.pessoas.nome : "-"),
+          celula(dataCompleta(i.criado_em)),
+          celula(String(i.total_linhas), "num"),
+          celula(String(i.total_reincidentes), "num")
+        );
+        corpo.appendChild(tr);
+      }
+      st.textContent = lista.length ? "" : "Nenhuma importação ainda.";
+    } catch (e) {
+      if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+      st.textContent = "Não foi possível carregar o histórico.";
+      st.className = "envio-status erro";
+    }
   }
 
   function msgFuncao(status, dados) {
@@ -905,7 +938,8 @@
     $("pes-resumo").replaceChildren();
     fecharEditorPessoa();
     statusPes("");
-    irParaVista("acompanhamento");
+    mostrarVista("acompanhamento", false);
+    $("imp-corpo").replaceChildren();
   }
 
   async function carregarPessoas() {
@@ -1377,6 +1411,7 @@
     for (const b of document.querySelectorAll("#abas button")) {
       b.addEventListener("click", () => irParaVista(b.dataset.vista));
     }
+    window.addEventListener("hashchange", () => aplicarRota(true));
     $("btn-pes-recarregar").addEventListener("click", carregarPessoas);
     $("btn-eq-recarregar").addEventListener("click", carregarPessoas);
     let esperaEq = null;
@@ -1415,13 +1450,11 @@
     $("pes-f-papel").addEventListener("change", (ev) => { pesFiltros.papel = ev.target.value; desenharPessoas(); });
     $("pes-f-chat").addEventListener("change", (ev) => { pesFiltros.chat = ev.target.value; desenharPessoas(); });
     $("pes-f-inativos").addEventListener("change", (ev) => { pesFiltros.inativos = ev.target.checked; desenharPessoas(); });
-    $("btn-estrutura").addEventListener("click", alternarEstrutura);
     $("btn-fechar-est").addEventListener("click", fecharEstrutura);
     $("arquivo-estrutura").addEventListener("change", aoEscolherEstrutura);
     $("btn-confirmar-est").addEventListener("click", () => enviarEstrutura(true));
     $("btn-csv").addEventListener("click", () => exportar("csv"));
     $("btn-xlsx").addEventListener("click", () => exportar("xlsx"));
-    $("btn-envio").addEventListener("click", alternarEnvio);
     $("btn-fechar-envio").addEventListener("click", fecharEnvio);
     $("arquivo").addEventListener("change", aoEscolherArquivo);
     $("btn-confirmar").addEventListener("click", () => enviar(true));

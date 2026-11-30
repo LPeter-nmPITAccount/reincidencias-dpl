@@ -52,8 +52,6 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
         </div>
-        <button id="btn-envio" type="button" class="secundario" hidden aria-expanded="false" aria-controls="envio">📥 Enviar ocorrências</button>
-        <button id="btn-estrutura" type="button" class="secundario" hidden aria-expanded="false" aria-controls="estrutura">👥 Enviar estrutura</button>
         <button id="btn-sair" type="button" class="secundario">Sair</button>
       </div>
     </header>
@@ -62,12 +60,13 @@
       <button type="button" data-vista="acompanhamento" aria-current="page">Acompanhamento</button>
       <button type="button" data-vista="pessoas">Pessoas</button>
       <button type="button" data-vista="equipes">Equipes</button>
+      <button type="button" data-vista="importacoes">Importações</button>
     </nav>
 
     <main class="conteudo">
       <div id="vista-acompanhamento">
       <div class="titulo-linha">
-        <h1>Acompanhamento</h1>
+        <h1 tabindex="-1">Acompanhamento</h1>
         <div class="atualiza">
           <span id="atualizado" class="muted" aria-live="polite"></span>
           <button id="btn-atualizar" type="button" class="secundario">🔄 Atualizar</button>
@@ -75,40 +74,6 @@
       </div>
 
       <p class="muted subtitulo"><strong id="saudacao"></strong> Ocorrências reincidentes e a resposta de cada fiscal. Clique em um cartão para filtrar por situação.</p>
-
-      <section id="envio" class="cartao envio" hidden aria-labelledby="envio-titulo">
-        <h2 id="envio-titulo">Enviar arquivo do Único</h2>
-        <p class="muted">Escolha o arquivo <strong>TOP - OCORRÊNCIAS ATIVAS.xlsx</strong>. Ele é lido aqui no navegador e só as colunas necessárias são enviadas. Nada é gravado antes de você confirmar.</p>
-        <label for="arquivo" class="rotulo-arquivo">Arquivo .xlsx</label>
-        <input id="arquivo" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-        <p id="envio-status" class="envio-status" role="status" aria-live="polite"></p>
-        <dl id="envio-previa" class="previa" hidden></dl>
-        <div id="envio-semfiscal" hidden>
-          <p class="muted">Equipes com reincidência que ainda não têm fiscal cadastrado (não receberão card):</p>
-          <p id="envio-semfiscal-lista" class="lista-prefixos"></p>
-        </div>
-        <div class="acoes">
-          <button id="btn-confirmar" type="button" class="primario" disabled>Confirmar importação</button>
-          <button id="btn-fechar-envio" type="button" class="secundario">Fechar</button>
-        </div>
-      </section>
-
-      <section id="estrutura" class="cartao envio" hidden aria-labelledby="estrutura-titulo">
-        <h2 id="estrutura-titulo">Enviar estrutura (fiscais, supervisores e coordenadores)</h2>
-        <p class="muted">Escolha o arquivo <strong>Total Consolidado</strong> (.xlsx). Ele é lido aqui no navegador: CPF, eletricistas, placas e contatos <strong>não saem do seu computador</strong>. Só o resumo por equipe (prefixo, fiscal, supervisor e coordenador) é enviado. Nada é gravado antes de você confirmar.</p>
-        <label for="arquivo-estrutura" class="rotulo-arquivo">Arquivo .xlsx</label>
-        <input id="arquivo-estrutura" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-        <p id="est-status" class="envio-status" role="status" aria-live="polite"></p>
-        <dl id="est-previa" class="previa" hidden></dl>
-        <div id="est-semfiscal" hidden>
-          <p class="muted">Equipes sem fiscal (não receberão card até terem fiscal):</p>
-          <p id="est-semfiscal-lista" class="lista-prefixos"></p>
-        </div>
-        <div class="acoes">
-          <button id="btn-confirmar-est" type="button" class="primario" disabled>Confirmar importação</button>
-          <button id="btn-fechar-est" type="button" class="secundario">Fechar</button>
-        </div>
-      </section>
 
       <section id="resumo" class="painel-situacao" aria-label="Resumo por situação"></section>
 
@@ -163,7 +128,7 @@
 
       <div id="vista-pessoas" hidden>
         <div class="titulo-linha">
-          <h1>Pessoas</h1>
+          <h1 tabindex="-1">Pessoas</h1>
           <div class="atualiza">
             <button id="btn-pes-recarregar" type="button" class="secundario">🔄 Atualizar</button>
             <button id="btn-pes-nova" type="button" class="primario">➕ Nova pessoa</button>
@@ -254,7 +219,7 @@
 
       <div id="vista-equipes" hidden>
         <div class="titulo-linha">
-          <h1>Equipes</h1>
+          <h1 tabindex="-1">Equipes</h1>
           <div class="atualiza">
             <button id="btn-eq-recarregar" type="button" class="secundario">🔄 Atualizar</button>
           </div>
@@ -321,6 +286,66 @@
           </div>
           <div id="eq-pag-botoes" class="pag-botoes"></div>
         </nav>
+      </div>
+
+      <div id="vista-importacoes" hidden>
+        <div class="titulo-linha">
+          <h1 tabindex="-1">Importações</h1>
+        </div>
+        <p class="muted subtitulo">Envie o export do Único e o Total Consolidado. Os arquivos são lidos no seu navegador e nada é gravado antes de você confirmar.</p>
+
+      <section id="envio" class="cartao envio" aria-labelledby="envio-titulo">
+        <h2 id="envio-titulo">Enviar arquivo do Único</h2>
+        <p class="muted">Escolha o arquivo <strong>TOP - OCORRÊNCIAS ATIVAS.xlsx</strong>. Ele é lido aqui no navegador e só as colunas necessárias são enviadas. Nada é gravado antes de você confirmar.</p>
+        <label for="arquivo" class="rotulo-arquivo">Arquivo .xlsx</label>
+        <input id="arquivo" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+        <p id="envio-status" class="envio-status" role="status" aria-live="polite"></p>
+        <dl id="envio-previa" class="previa" hidden></dl>
+        <div id="envio-semfiscal" hidden>
+          <p class="muted">Equipes com reincidência que ainda não têm fiscal cadastrado (não receberão card):</p>
+          <p id="envio-semfiscal-lista" class="lista-prefixos"></p>
+        </div>
+        <div class="acoes">
+          <button id="btn-confirmar" type="button" class="primario" disabled>Confirmar importação</button>
+          <button id="btn-fechar-envio" type="button" class="secundario">Cancelar</button>
+        </div>
+      </section>
+
+      <section id="estrutura" class="cartao envio" aria-labelledby="estrutura-titulo">
+        <h2 id="estrutura-titulo">Enviar estrutura (fiscais, supervisores e coordenadores)</h2>
+        <p class="muted">Escolha o arquivo <strong>Total Consolidado</strong> (.xlsx). Ele é lido aqui no navegador: CPF, eletricistas, placas e contatos <strong>não saem do seu computador</strong>. Só o resumo por equipe (prefixo, fiscal, supervisor e coordenador) é enviado. Nada é gravado antes de você confirmar.</p>
+        <label for="arquivo-estrutura" class="rotulo-arquivo">Arquivo .xlsx</label>
+        <input id="arquivo-estrutura" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+        <p id="est-status" class="envio-status" role="status" aria-live="polite"></p>
+        <dl id="est-previa" class="previa" hidden></dl>
+        <div id="est-semfiscal" hidden>
+          <p class="muted">Equipes sem fiscal (não receberão card até terem fiscal):</p>
+          <p id="est-semfiscal-lista" class="lista-prefixos"></p>
+        </div>
+        <div class="acoes">
+          <button id="btn-confirmar-est" type="button" class="primario" disabled>Confirmar importação</button>
+          <button id="btn-fechar-est" type="button" class="secundario">Cancelar</button>
+        </div>
+      </section>
+
+        <section class="cartao envio" aria-labelledby="imp-titulo">
+          <h2 id="imp-titulo">Últimas importações de ocorrências</h2>
+          <p id="imp-status" class="envio-status" role="status" aria-live="polite"></p>
+          <div class="tabela-wrap">
+            <table class="tabela-pessoas">
+              <thead>
+                <tr>
+                  <th scope="col">Arquivo</th>
+                  <th scope="col">Enviado por</th>
+                  <th scope="col">Quando</th>
+                  <th scope="col" class="num">Ocorrências</th>
+                  <th scope="col" class="num">Reincidentes</th>
+                </tr>
+              </thead>
+              <tbody id="imp-corpo"></tbody>
+            </table>
+          </div>
+        </section>
       </div>
     </main>
   </div>

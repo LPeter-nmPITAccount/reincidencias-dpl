@@ -366,3 +366,6 @@ td:first-child strong { font-size: 1.02rem; font-weight: 600; }
 .trava { min-height: 34px; min-width: 34px; padding: 0 6px; }
 #eq-passar summary { cursor: pointer; font-family: var(--fonte-tec); font-size: 1.05rem; font-weight: 600; }
 #eq-passar[open] summary { margin-bottom: 8px; }
+
+/* O foco programático vai para o título ao trocar de tela; não precisa de anel */
+h1[tabindex="-1"]:focus { outline: none; }
