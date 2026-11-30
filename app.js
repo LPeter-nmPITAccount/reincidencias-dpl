@@ -249,7 +249,7 @@
 
   // ---------- Ordenação ----------
   const COLUNAS = [
-    { chave: "oe_numero", titulo: "OE", num: true },
+    { chave: "oe_numero", titulo: "OE" },
     { chave: "municipio", titulo: "Município" },
     { chave: "equipe", titulo: "Equipe" },
     { chave: "fiscal", titulo: "Fiscal" },

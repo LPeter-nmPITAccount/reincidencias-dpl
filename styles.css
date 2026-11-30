@@ -114,7 +114,9 @@ button.primario { background: var(--teal); border-color: var(--teal); color: #ff
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--linha);
 }
-.topo-direita { display: flex; align-items: center; gap: 12px; }
+.topo { flex-wrap: wrap; }
+.topo-direita { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; min-width: 0; }
+.topo-direita .muted { overflow-wrap: anywhere; }
 
 .conteudo { padding: 16px; max-width: 1400px; margin: 0 auto; }
 .titulo-linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
