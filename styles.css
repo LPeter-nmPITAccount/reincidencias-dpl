@@ -157,7 +157,7 @@ button.primario { background: var(--teal); border-color: var(--teal); color: var
 
 /* ---------- Tabela ---------- */
 .tabela-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--linha); border-radius: 10px; }
-table { border-collapse: collapse; width: 100%; min-width: 980px; }
+table { border-collapse: collapse; width: 100%; min-width: 1080px; }
 th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--linha); vertical-align: top; }
 th { background: var(--teal-fundo); font-size: .82rem; white-space: nowrap; position: sticky; top: 0; }
 th button { all: unset; cursor: pointer; font-weight: 700; display: inline-flex; gap: 4px; align-items: center; }
@@ -369,3 +369,7 @@ td:first-child strong { font-size: 1.02rem; font-weight: 600; }
 
 /* O foco programático vai para o título ao trocar de tela; não precisa de anel */
 h1[tabindex="-1"]:focus { outline: none; }
+
+/* Status que vem do Único (Atribuída, Em deslocamento...). "Aguardando despacho" = ainda sem equipe */
+.chip-status { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: .82rem; white-space: nowrap; background: var(--bg); border: 1px solid var(--linha); }
+.chip-status.destaque { background: var(--aviso-fundo); border-color: var(--laranja); color: var(--b-pendencia-fg); font-weight: 600; }

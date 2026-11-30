@@ -22,7 +22,7 @@
   let sessao = null;          // { access_token, refresh_token, expires_at, user_id }
   let linhas = [];            // linhas da vw_painel_app
   let ordem = { chave: "situacao", direcao: 1 };
-  const filtros = { busca: "", situacao: "", fiscal: "", inativas: false };
+  const filtros = { busca: "", situacao: "", fiscal: "", status: "", inativas: false };
   let temporizador = null;
 
   // Paginação (a escolha de linhas por página fica lembrada neste navegador)
@@ -194,6 +194,7 @@
       if (!aviso.hidden) aviso.textContent = "Mostrando só as primeiras 2000 linhas. Use os filtros.";
       $("atualizado").textContent = "Atualizado às " + hora(new Date().toISOString());
       montarFiltroFiscal();
+      montarFiltroStatus();
       desenhar();
     } catch (e) {
       if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
@@ -230,10 +231,11 @@
     const q = normalizar(filtros.busca);
     return linhas.filter((r) => {
       if (!filtros.inativas && r.ativa === false) return false;
-      if (filtros.fiscal === "__sem__") { if (r.fiscal) return false; }
+      if (filtros.fiscal === "__sem__") { if (r.fiscal || !r.equipe) return false; }
       else if (filtros.fiscal && r.fiscal !== filtros.fiscal) return false;
+      if (filtros.status && r.status_origem !== filtros.status) return false;
       if (q) {
-        const alvo = normalizar([r.oe_numero, r.municipio, r.conjunto, r.equipe].join(" "));
+        const alvo = normalizar([r.oe_numero, r.municipio, r.conjunto, r.equipe, r.status_origem].join(" "));
         if (!alvo.includes(q)) return false;
       }
       return true;
@@ -248,6 +250,16 @@
     for (const n of nomes) sel.appendChild(opcao(n, n));
     sel.value = [...sel.options].some((o) => o.value === atual) ? atual : "";
     filtros.fiscal = sel.value;
+  }
+
+  function montarFiltroStatus() {
+    const sel = $("f-status");
+    const atual = filtros.status;
+    const nomes = [...new Set(linhas.map((r) => r.status_origem).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    sel.replaceChildren(opcao("", "Todos os status"));
+    for (const n of nomes) sel.appendChild(opcao(n, n));
+    sel.value = nomes.includes(atual) ? atual : "";
+    filtros.status = sel.value;
   }
 
   function opcao(valor, rotulo) {
@@ -268,6 +280,7 @@
     { chave: "oe_numero", titulo: "OE" },
     { chave: "municipio", titulo: "Município" },
     { chave: "equipe", titulo: "Equipe" },
+    { chave: "status_origem", titulo: "Status no Único" },
     { chave: "fiscal", titulo: "Fiscal" },
     { chave: "r90", titulo: "Reincidências 7d / 30d / 90d" },
     { chave: "clts", titulo: "Clientes", num: true },
@@ -389,11 +402,22 @@
     if (r.ativa === false) tdOe.append(el("span", "tag-inativa", "fora do top"));
     tr.appendChild(tdOe);
 
-    tr.append(
-      celula(txt(r.municipio)),
-      celula(txt(r.equipe)),
-      celula(r.fiscal ? r.fiscal : "Sem fiscal cadastrado")
-    );
+    // Sem equipe = o Único ainda não despachou ("Aguardando despacho"): o status explica o motivo
+    const tdEquipe = el("td");
+    if (r.equipe) tdEquipe.textContent = r.equipe;
+    else tdEquipe.append(el("span", "muted", "Sem equipe"));
+
+    const tdStatus = el("td");
+    const aguardando = normalizar(r.status_origem) === "aguardando despacho";
+    const chip = el("span", "chip-status" + (aguardando ? " destaque" : ""), txt(r.status_origem));
+    if (aguardando) chip.title = "Ainda sem equipe: o Único marca como aguardando despacho";
+    tdStatus.appendChild(chip);
+
+    const tdFiscal = el("td");
+    if (!r.equipe) tdFiscal.append(el("span", "muted", "Aguarda equipe"));
+    else tdFiscal.textContent = r.fiscal ? r.fiscal : "Sem fiscal cadastrado";
+
+    tr.append(celula(txt(r.municipio)), tdEquipe, tdStatus, tdFiscal);
     const tdReinc = el("td");
     const chips = el("div", "chips");
     for (const [rot, val, prazo] of [["7d", r.r07, "7 dias"], ["30d", r.r30, "30 dias"], ["90d", r.r90, "90 dias"]]) {
@@ -500,6 +524,8 @@
     { titulo: "Município", valor: (r) => r.municipio, largura: 22 },
     { titulo: "Conjunto", valor: (r) => r.conjunto, largura: 22 },
     { titulo: "Equipe", valor: (r) => r.equipe, largura: 16 },
+    { titulo: "Status no Único", valor: (r) => r.status_origem, largura: 20 },
+    { titulo: "Estado no Único", valor: (r) => r.estado, largura: 20 },
     { titulo: "Fiscal", valor: (r) => r.fiscal, largura: 26 },
     { titulo: "Supervisor", valor: (r) => r.supervisor, largura: 26 },
     { titulo: "Coordenador", valor: (r) => r.coordenador, largura: 26 },
@@ -1471,6 +1497,7 @@
     });
     $("f-situacao").addEventListener("change", (ev) => { pagina = 1; filtros.situacao = ev.target.value; desenhar(); });
     $("f-fiscal").addEventListener("change", (ev) => { pagina = 1; filtros.fiscal = ev.target.value; desenhar(); });
+    $("f-status").addEventListener("change", (ev) => { pagina = 1; filtros.status = ev.target.value; desenhar(); });
     $("f-inativas").addEventListener("change", (ev) => { pagina = 1; filtros.inativas = ev.target.checked; desenhar(); });
     $("f-por-pagina").addEventListener("change", (ev) => {
       const n = Number(ev.target.value);
@@ -1481,8 +1508,8 @@
     });
     $("btn-limpar").addEventListener("click", () => {
       pagina = 1;
-      filtros.busca = ""; filtros.situacao = ""; filtros.fiscal = ""; filtros.inativas = false;
-      $("f-busca").value = ""; $("f-situacao").value = ""; $("f-fiscal").value = ""; $("f-inativas").checked = false;
+      filtros.busca = ""; filtros.situacao = ""; filtros.fiscal = ""; filtros.status = ""; filtros.inativas = false;
+      $("f-busca").value = ""; $("f-situacao").value = ""; $("f-fiscal").value = ""; $("f-status").value = ""; $("f-inativas").checked = false;
       desenhar();
     });
   }
