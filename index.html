@@ -64,30 +64,37 @@
 
     <div class="painel-corpo">
       <aside id="lateral" class="lateral" hidden>
-        <nav id="abas" class="menu-lateral" aria-label="Seções">
-          <div class="grupo">
-            <p id="grupo-operacao" class="grupo-titulo">Operação</p>
-            <ul aria-labelledby="grupo-operacao">
-            <li><button type="button" data-vista="acompanhamento" aria-current="page" title="Acompanhamento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Acompanhamento</span></button></li>
+        <div class="lateral-interna">
+          <div class="menu-busca">
+            <svg class="lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <label for="menu-busca" class="so-leitor">Buscar tela</label>
+            <input id="menu-busca" type="search" placeholder="Buscar tela..." autocomplete="off">
+          </div>
+          <nav id="abas" class="menu-lateral" aria-label="Seções">
+          <div class="grupo" data-grupo="operacao">
+            <button type="button" class="grupo-titulo" id="grupo-operacao" aria-expanded="true" aria-controls="lista-operacao"><span>Operação</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+            <ul id="lista-operacao">
+              <li><button type="button" data-vista="acompanhamento" data-busca="ocorrencias reincidencias painel situacao exportar excel csv" aria-current="page" title="Acompanhamento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Acompanhamento</span></button></li>
             </ul>
           </div>
-          <div class="grupo">
-            <p id="grupo-admin" class="grupo-titulo">Administração</p>
-            <ul aria-labelledby="grupo-admin">
-            <li><button type="button" data-vista="pessoas" title="Pessoas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Pessoas</span></button></li>
-            <li><button type="button" data-vista="equipes" title="Equipes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>Equipes</span></button></li>
-            <li><button type="button" data-vista="horarios" title="Horários"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Horários</span></button></li>
-            <li><button type="button" data-vista="importacoes" title="Importações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Importações</span></button></li>
+          <div class="grupo" data-grupo="admin">
+            <button type="button" class="grupo-titulo" id="grupo-admin" aria-expanded="true" aria-controls="lista-admin"><span>Administração</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+            <ul id="lista-admin">
+              <li><button type="button" data-vista="pessoas" data-busca="fiscal supervisor coordenador gerente telegram chat codigo login usuario acesso" title="Pessoas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Pessoas</span></button></li>
+              <li><button type="button" data-vista="equipes" data-busca="prefixo fiscal supervisor coordenador vinculo passar" title="Equipes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>Equipes</span></button></li>
+              <li><button type="button" data-vista="horarios" data-busca="janelas envio dias agenda proximo" title="Horários"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Horários</span></button></li>
+              <li><button type="button" data-vista="importacoes" data-busca="arquivo xlsx unico total consolidado estrutura upload" title="Importações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Importações</span></button></li>
             </ul>
           </div>
-          <div class="grupo">
-            <p id="grupo-suporte" class="grupo-titulo">Suporte</p>
-            <ul aria-labelledby="grupo-suporte">
-            <li><button type="button" data-vista="diagnostico" title="Diagnóstico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>Diagnóstico</span></button></li>
+          <div class="grupo" data-grupo="suporte">
+            <button type="button" class="grupo-titulo" id="grupo-suporte" aria-expanded="true" aria-controls="lista-suporte"><span>Suporte</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+            <ul id="lista-suporte">
+              <li><button type="button" data-vista="diagnostico" data-busca="erro problema telegram bot webhook power bi agendador oe card nao envia" title="Diagnóstico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>Diagnóstico</span></button></li>
             </ul>
           </div>
-        </nav>
-        <button id="btn-recolher" type="button" class="recolher" aria-pressed="false" aria-label="Recolher o menu" title="Recolher o menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg><span>Recolher</span></button>
+            <p id="menu-vazio" class="menu-vazio" hidden>Nenhuma tela encontrada.</p>
+          </nav>
+        </div>
       </aside>
       <div id="lateral-fundo" class="lateral-fundo" hidden></div>
 

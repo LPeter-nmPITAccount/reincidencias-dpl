@@ -880,34 +880,104 @@
     return VISTAS.includes(nome) ? nome : "acompanhamento";
   }
 
-  // ----- Menu lateral: recolher (telas largas) e gaveta (celular) -----
+  // ----- Menu lateral: botão único no topo, grupos recolhíveis e busca -----
+  const mqCelular = window.matchMedia("(max-width: 860px)");
+  const CHAVE_GRUPOS = "menuGruposFechados";
+
+  // Telas largas: recolhe/expande a coluna. Celular: abre/fecha a gaveta. Mesmo botão, no topo.
+  function atualizarBotaoMenu() {
+    const classes = $("tela-painel").classList;
+    const aberto = mqCelular.matches ? classes.contains("menu-aberto") : !classes.contains("recolhida");
+    const b = $("btn-menu");
+    b.setAttribute("aria-expanded", String(aberto));
+    b.setAttribute("aria-label", aberto ? "Recolher o menu" : "Abrir o menu");
+    b.title = aberto ? "Recolher o menu" : "Abrir o menu";
+  }
   function abrirMenu() {
     $("tela-painel").classList.add("menu-aberto");
     $("lateral-fundo").hidden = false;
-    $("btn-menu").setAttribute("aria-expanded", "true");
-    const atual = document.querySelector("#abas button[aria-current]") || document.querySelector("#abas button");
+    atualizarBotaoMenu();
+    const atual = document.querySelector("#abas button[aria-current]") || document.querySelector("#abas button[data-vista]");
     if (atual) atual.focus();
   }
   function fecharMenu() {
     const aberto = $("tela-painel").classList.contains("menu-aberto");
     $("tela-painel").classList.remove("menu-aberto");
     $("lateral-fundo").hidden = true;
-    $("btn-menu").setAttribute("aria-expanded", "false");
+    atualizarBotaoMenu();
     return aberto;
   }
   function aplicarRecolhido(recolhido) {
     $("tela-painel").classList.toggle("recolhida", recolhido);
-    const b = $("btn-recolher");
-    b.setAttribute("aria-pressed", String(recolhido));
-    b.setAttribute("aria-label", recolhido ? "Expandir o menu" : "Recolher o menu");
-    b.title = recolhido ? "Expandir o menu" : "Recolher o menu";
+    if (recolhido) limparBuscaMenu();
+    atualizarBotaoMenu();
     try { localStorage.setItem("lateral", recolhido ? "recolhida" : "aberta"); } catch (_) { /* vale só nesta visita */ }
+  }
+  function alternarMenu() {
+    if (mqCelular.matches) {
+      if ($("tela-painel").classList.contains("menu-aberto")) fecharMenu(); else abrirMenu();
+    } else {
+      aplicarRecolhido(!$("tela-painel").classList.contains("recolhida"));
+    }
+  }
+
+  // Grupos recolhíveis (a escolha fica lembrada)
+  function gruposFechados() {
+    try { return JSON.parse(localStorage.getItem(CHAVE_GRUPOS) || "[]"); } catch (_) { return []; }
+  }
+  function salvarGruposFechados(lista) {
+    try { localStorage.setItem(CHAVE_GRUPOS, JSON.stringify(lista)); } catch (_) { /* vale só nesta visita */ }
+  }
+  function aplicarGrupos() {
+    const fechados = gruposFechados();
+    for (const g of document.querySelectorAll("#abas .grupo")) {
+      const f = fechados.includes(g.dataset.grupo);
+      g.classList.toggle("fechado", f);
+      g.querySelector(".grupo-titulo").setAttribute("aria-expanded", String(!f));
+    }
+  }
+  function alternarGrupo(g) {
+    const fechados = gruposFechados();
+    const i = fechados.indexOf(g.dataset.grupo);
+    if (i >= 0) fechados.splice(i, 1); else fechados.push(g.dataset.grupo);
+    salvarGruposFechados(fechados);
+    aplicarGrupos();
+  }
+  // Ao navegar para uma tela dentro de um grupo fechado, o grupo abre para ela aparecer
+  function revelarGrupoDaTela(nome) {
+    const b = document.querySelector('#abas button[data-vista="' + nome + '"]');
+    const g = b && b.closest(".grupo");
+    if (g && g.classList.contains("fechado")) alternarGrupo(g);
+  }
+
+  // Busca de telas (por nome e por palavras-chave, sem diferenciar acento)
+  function filtrarMenu() {
+    const q = normalizar($("menu-busca").value.trim());
+    $("abas").classList.toggle("buscando", q !== "");
+    let total = 0;
+    for (const g of document.querySelectorAll("#abas .grupo")) {
+      let alguma = false;
+      for (const li of g.querySelectorAll("li")) {
+        const b = li.querySelector("button");
+        const ok = !q || normalizar(b.textContent + " " + (b.dataset.busca || "")).includes(q);
+        li.hidden = !ok;
+        if (ok) { alguma = true; total++; }
+      }
+      g.hidden = !alguma;
+    }
+    $("menu-vazio").hidden = !(q && total === 0);
+  }
+  function limparBuscaMenu() {
+    if ($("menu-busca").value === "") return;
+    $("menu-busca").value = "";
+    filtrarMenu();
   }
 
   function mostrarVista(nome, focar) {
     fecharMenu();
+    revelarGrupoDaTela(nome);
     for (const v of VISTAS) $("vista-" + v).hidden = v !== nome;
-    for (const b of document.querySelectorAll("#abas button")) {
+    for (const b of document.querySelectorAll("#abas button[data-vista]")) {
       if (b.dataset.vista === nome) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
     }
@@ -1926,15 +1996,37 @@
       b.addEventListener("click", () => aplicarTema(b.dataset.tema));
     }
     aplicarTema(temaAtual());
-    for (const b of document.querySelectorAll("#abas button")) {
+    for (const b of document.querySelectorAll("#abas button[data-vista]")) {
       b.addEventListener("click", () => irParaVista(b.dataset.vista));
     }
     window.addEventListener("hashchange", () => aplicarRota(true));
-    $("btn-menu").addEventListener("click", () => ($("tela-painel").classList.contains("menu-aberto") ? fecharMenu() : abrirMenu()));
+    $("btn-menu").addEventListener("click", alternarMenu);
     $("lateral-fundo").addEventListener("click", fecharMenu);
-    $("btn-recolher").addEventListener("click", () => aplicarRecolhido(!$("tela-painel").classList.contains("recolhida")));
+    mqCelular.addEventListener("change", () => { fecharMenu(); atualizarBotaoMenu(); });
+    for (const t of document.querySelectorAll("#abas .grupo-titulo")) {
+      t.addEventListener("click", () => alternarGrupo(t.closest(".grupo")));
+    }
+    aplicarGrupos();
+    $("menu-busca").addEventListener("input", filtrarMenu);
+    $("menu-busca").addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        const primeiro = document.querySelector("#abas li:not([hidden]) button[data-vista]");
+        if (primeiro) { irParaVista(primeiro.dataset.vista); limparBuscaMenu(); }
+      } else if (ev.key === "Escape" && $("menu-busca").value !== "") {
+        ev.stopPropagation();   // o primeiro Esc só limpa a busca
+        limparBuscaMenu();
+      }
+    });
     document.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape" && fecharMenu()) $("btn-menu").focus();
+      if (ev.key === "Escape" && fecharMenu()) { $("btn-menu").focus(); return; }
+      // "/" leva direto à busca de telas (só com o menu à vista e fora de campos de texto)
+      const em = ev.target && ev.target.tagName;
+      if (ev.key === "/" && !ev.ctrlKey && !ev.metaKey && !ev.altKey && em !== "INPUT" && em !== "TEXTAREA" && em !== "SELECT"
+          && !$("lateral").hidden && !$("tela-painel").hidden && !mqCelular.matches && !$("tela-painel").classList.contains("recolhida")) {
+        ev.preventDefault();
+        $("menu-busca").focus();
+      }
     });
     try { aplicarRecolhido(localStorage.getItem("lateral") === "recolhida"); } catch (_) { aplicarRecolhido(false); }
     $("btn-pes-recarregar").addEventListener("click", carregarPessoas);

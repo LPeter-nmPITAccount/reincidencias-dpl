@@ -33,7 +33,7 @@ Esta página é a **vitrine e o painel de controle** desse fluxo:
 
 Os horários de envio mudam aqui, **sem mexer em código**: o sistema confere a cada minuto.
 
-O administrador navega por um **menu lateral** com três grupos: **Operação** (Acompanhamento), **Administração** (Pessoas, Equipes, Horários e Importações) e **Suporte** (Diagnóstico). Em tela larga ele pode ser **recolhido** (só os ícones; a escolha fica lembrada) e no celular vira uma **gaveta** aberta pelo botão do topo. Quem não é administrador vê uma tela só, sem menu.
+O administrador navega por um **menu lateral** com três grupos: **Operação** (Acompanhamento), **Administração** (Pessoas, Equipes, Horários e Importações) e **Suporte** (Diagnóstico). Um botão no topo, ao lado do logo, **recolhe o menu** em tela larga (ficam só os ícones) e **abre a gaveta** no celular. Cada grupo pode ser **fechado** com um clique no título, e há um **campo de busca** (atalho: tecla `/`) que acha as telas por nome ou por palavra-chave. As escolhas ficam lembradas neste navegador. Quem não é administrador vê uma tela só, sem menu.
 
 As telas têm endereço próprio: **F5 mantém a tela**, o botão voltar do navegador funciona e dá para mandar o link de uma tela específica.
 
