@@ -501,6 +501,15 @@
           </div>
           <p id="diag-chat-status" class="envio-status" role="status" aria-live="polite"></p>
         </section>
+        <section class="cartao envio" aria-labelledby="diag-backup-titulo">
+          <h2 id="diag-backup-titulo">Backup</h2>
+          <p class="muted">Baixa um arquivo <strong>.zip</strong> com todas as tabelas do sistema: pessoas, equipes e vínculos, horários, importações, ocorrências, histórico, cards e respostas e o log. Guarde em um lugar seguro da empresa: ele contém <strong>nomes, matrículas e códigos do Telegram</strong>.</p>
+          <div class="acoes">
+            <button id="btn-backup" type="button" class="primario">💾 Baixar backup</button>
+          </div>
+          <p id="backup-status" class="envio-status" role="status" aria-live="polite"></p>
+          <p class="muted">Não inclui os logins e senhas (ficam no Authentication do Supabase), nem os segredos e o código das funções (ficam no repositório). Dentro do zip há um LEIAME com o jeito de restaurar uma tabela.</p>
+        </section>
       </div>
 
       <div id="vista-importacoes" hidden>

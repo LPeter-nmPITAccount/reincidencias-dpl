@@ -1879,7 +1879,7 @@
     $("diag-oe-passos").replaceChildren();
     $("diag-oe-conclusao").hidden = true;
     $("diag-oe").value = "";
-    for (const id of ["diag-status", "diag-oe-status", "diag-msg-status", "diag-chat-status"]) statusEm(id, "");
+    for (const id of ["diag-status", "diag-oe-status", "diag-msg-status", "diag-chat-status", "backup-status"]) statusEm(id, "");
   }
 
   function preencherPessoasDiag() {
@@ -1932,6 +1932,7 @@
       itemPrevia("Última importação", haQuanto(dados.ultima_importacao)),
       itemPrevia("Último envio", haQuanto(dados.ultimo_envio)),
       itemPrevia("Última resposta", haQuanto(dados.ultima_resposta)),
+      itemPrevia("Último backup baixado", haQuanto(d.backup ? d.backup.ultimo : null)),
       itemPrevia("Prontas para card", alvo.total !== undefined ? alvo.prontas + " de " + alvo.total : "-"),
       itemPrevia("Cards aguardando resposta", (notif.enviado || 0) + (notif.nao_respondido || 0)),
       itemPrevia("Cliques na fila do Telegram", d.webhook ? d.webhook.pendentes : "-"),
@@ -1982,6 +1983,74 @@
     } catch (e) {
       if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
       statusEm("diag-oe-status", MSG_SEM_DIAG, true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ----- Backup (zip montado no navegador, tabela por tabela) -----
+  const LEIAME_BACKUP = (data, tabelas) => [
+    "BACKUP DO SISTEMA REINCIDENCIAS DPL",
+    "Gerado em " + data + " (horario de Fortaleza).",
+    "",
+    "ATENCAO: este arquivo tem dados de pessoas (nomes, matriculas, codigos do Telegram).",
+    "Guarde em um lugar seguro da empresa e nao envie por e-mail ou aplicativos de mensagem.",
+    "",
+    "Cada tabela esta em um arquivo .json (uma lista de linhas, exatamente como estao no banco):",
+    ...tabelas.map((t) => "  - " + t.nome + ".json: " + t.linhas + " linhas"),
+    "",
+    "NAO esta neste backup: logins e senhas (Authentication do Supabase), segredos, o Vault e o codigo das funcoes",
+    "(o codigo fica no repositorio do projeto).",
+    "",
+    "COMO RESTAURAR UMA TABELA (feito por quem administra o banco, no SQL Editor do Supabase):",
+    "  insert into public.NOME_DA_TABELA",
+    "  select * from jsonb_populate_recordset(null::public.NOME_DA_TABELA, $json$ ...conteudo do arquivo... $json$::jsonb)",
+    "  on conflict do nothing;",
+    "Restaure na ordem: papeis, pessoas, equipes, equipe_responsaveis, janelas_envio, parametros, importacoes, ocorrencias,",
+    "ocorrencias_historico, notificacoes, janelas_disparos, alertas_disparos, log_eventos.",
+    "Para tabelas grandes, peca ajuda: o conteudo pode ser grande demais para colar de uma vez.",
+    "",
+  ].join("\r\n");
+
+  async function aoBaixarBackup() {
+    const btn = $("btn-backup");
+    btn.disabled = true;
+    statusEm("backup-status", "Preparando o backup…");
+    try {
+      const lista = await chamarFuncao("backup", { acao: "tabelas" });
+      if (lista.status === 401) return sair("Sua sessão expirou. Entre novamente.");
+      if (lista.status !== 200) return statusEm("backup-status", msgFuncao(lista.status, lista.dados), true);
+
+      const enc = new TextEncoder();
+      const arquivos = [];
+      const resumo = [];
+      let totalLinhas = 0;
+      for (const t of lista.dados.tabelas || []) {
+        const linhas = [];
+        let de = 0;
+        while (de !== null) {
+          statusEm("backup-status", "Baixando " + t.nome + ": " + linhas.length + " de " + t.total + " linhas…");
+          const r = await chamarFuncao("backup", { acao: "pagina", tabela: t.nome, de });
+          if (r.status === 401) return sair("Sua sessão expirou. Entre novamente.");
+          if (r.status !== 200) return statusEm("backup-status", msgFuncao(r.status, r.dados), true);
+          for (const l of r.dados.linhas) linhas.push(l);
+          de = r.dados.proximo;
+        }
+        arquivos.push({ nome: t.nome + ".json", dados: enc.encode(JSON.stringify(linhas)) });
+        resumo.push({ nome: t.nome, linhas: linhas.length });
+        totalLinhas += linhas.length;
+      }
+
+      const quando = new Date().toLocaleString("pt-BR", { timeZone: FUSO });
+      arquivos.unshift({ nome: "LEIAME.txt", dados: enc.encode(LEIAME_BACKUP(quando, resumo)) });
+      baixar(window.Exportar.zip(arquivos), nomeArquivoExport().replace("reincidencias_", "backup_reincidencias_") + ".zip");
+
+      // Registra que o backup foi feito (o Diagnóstico lembra quando ele ficar velho)
+      await chamarFuncao("backup", { acao: "concluir", tabelas: resumo.length, linhas: totalLinhas });
+      statusEm("backup-status", "Backup baixado: " + resumo.length + " tabelas e " + totalLinhas + " linhas. Guarde o arquivo em um lugar seguro.");
+    } catch (e) {
+      if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+      statusEm("backup-status", "Não foi possível falar com a função backup. Ela foi publicada no Supabase?", true);
     } finally {
       btn.disabled = false;
     }
@@ -2121,6 +2190,7 @@
     $("diag-oe-form").addEventListener("submit", aoInvestigarOE);
     $("btn-diag-msg").addEventListener("click", aoTestarMensagem);
     $("btn-diag-chat").addEventListener("click", aoVerificarChat);
+    $("btn-backup").addEventListener("click", aoBaixarBackup);
     $("eq-de").addEventListener("change", desarmarPassar);
     $("eq-para").addEventListener("change", desarmarPassar);
     $("btn-pes-nova").addEventListener("click", () => abrirEditorPessoa(null));

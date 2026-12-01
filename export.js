@@ -68,7 +68,7 @@
   }
 
   // Zip simples, sem compressão (método 0): suficiente e sem depender de nada do navegador.
-  function zip(arquivos) {
+  function zip(arquivos, tipo) {
     const d = new Date();
     const dosData = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
     const dosHora = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
@@ -122,7 +122,7 @@
     fim.setUint32(16, deslocamento, true);
 
     return new Blob([...locais, ...central, new Uint8Array(fim.buffer)], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      type: tipo || "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     });
   }
 
@@ -191,5 +191,8 @@
     return zip(arquivos);
   }
 
-  globalThis.Exportar = { csv, xlsx };
+  // Zip genérico (usado pelo backup): arquivos = [{ nome: "x.json", dados: Uint8Array }]
+  const zipGenerico = (arquivos) => zip(arquivos, "application/zip");
+
+  globalThis.Exportar = { csv, xlsx, zip: zipGenerico };
 })();
