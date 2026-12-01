@@ -63,6 +63,7 @@
       <button type="button" data-vista="acompanhamento" aria-current="page">Acompanhamento</button>
       <button type="button" data-vista="pessoas">Pessoas</button>
       <button type="button" data-vista="equipes">Equipes</button>
+      <button type="button" data-vista="horarios">Horários</button>
       <button type="button" data-vista="importacoes">Importações</button>
     </nav>
 
@@ -293,6 +294,89 @@
           </div>
           <div id="eq-pag-botoes" class="pag-botoes"></div>
         </nav>
+      </div>
+
+      <div id="vista-horarios" hidden>
+        <div class="titulo-linha">
+          <h1 tabindex="-1">Horários de envio</h1>
+          <div class="atualiza">
+            <button id="btn-hor-recarregar" type="button" class="secundario">🔄 Atualizar</button>
+            <button id="btn-hor-nova" type="button" class="primario">➕ Nova janela</button>
+          </div>
+        </div>
+        <p class="muted subtitulo">Quando o bot envia os cards. Os horários são de <strong>Fortaleza</strong> e o sistema confere a cada minuto, então o que você mudar aqui vale já para o próximo envio.</p>
+
+        <p id="hor-aviso" class="aviso" role="status" hidden></p>
+        <p id="hor-proximo" class="hor-proximo" aria-live="polite"></p>
+
+        <form id="hor-editor" class="cartao envio" hidden autocomplete="off" aria-labelledby="hor-editor-titulo">
+          <h2 id="hor-editor-titulo">Editar janela</h2>
+          <div class="editor-grade">
+            <div class="campo">
+              <label for="hor-horario">Horário</label>
+              <input id="hor-horario" type="time" required>
+            </div>
+            <div class="campo">
+              <label for="hor-rotulo">Nome</label>
+              <input id="hor-rotulo" type="text" required maxlength="40" autocomplete="off">
+            </div>
+            <label class="check"><input id="hor-ativa" type="checkbox" checked> Ativa</label>
+          </div>
+          <fieldset id="hor-dias" class="dias">
+            <legend>Dias da semana</legend>
+            <label class="check"><input type="checkbox" value="1"> Seg</label>
+            <label class="check"><input type="checkbox" value="2"> Ter</label>
+            <label class="check"><input type="checkbox" value="3"> Qua</label>
+            <label class="check"><input type="checkbox" value="4"> Qui</label>
+            <label class="check"><input type="checkbox" value="5"> Sex</label>
+            <label class="check"><input type="checkbox" value="6"> Sáb</label>
+            <label class="check"><input type="checkbox" value="7"> Dom</label>
+          </fieldset>
+          <p id="hor-editor-status" class="envio-status" role="status" aria-live="polite"></p>
+          <div class="acoes">
+            <button id="btn-hor-salvar" type="submit" class="primario">Salvar</button>
+            <button id="btn-hor-remover" type="button" class="secundario" hidden>Remover janela</button>
+            <button id="btn-hor-cancelar" type="button" class="secundario">Cancelar</button>
+          </div>
+        </form>
+
+        <p id="hor-status" class="envio-status" role="status" aria-live="polite"></p>
+        <div class="tabela-wrap">
+          <table id="hor-tabela" class="tabela-pessoas">
+            <thead>
+              <tr>
+                <th scope="col">Horário</th>
+                <th scope="col">Nome</th>
+                <th scope="col">Dias</th>
+                <th scope="col">Situação</th>
+                <th scope="col">Hoje</th>
+                <th scope="col"><span class="so-leitor">Ações</span></th>
+              </tr>
+            </thead>
+            <tbody id="hor-corpo"></tbody>
+          </table>
+        </div>
+        <p id="hor-vazio" class="vazio" hidden>Nenhuma janela cadastrada. Clique em “Nova janela”.</p>
+
+        <section class="cartao envio" aria-labelledby="hor-envios-titulo">
+          <h2 id="hor-envios-titulo">Últimos envios</h2>
+          <div class="tabela-wrap">
+            <table class="tabela-pessoas">
+              <thead>
+                <tr>
+                  <th scope="col">Quando</th>
+                  <th scope="col">Janela</th>
+                  <th scope="col" class="num">Planejados</th>
+                  <th scope="col" class="num">Enviados</th>
+                  <th scope="col" class="num">Falhas</th>
+                  <th scope="col">Modo</th>
+                </tr>
+              </thead>
+              <tbody id="hor-envios-corpo"></tbody>
+            </table>
+          </div>
+          <p id="hor-envios-vazio" class="muted" hidden>Ainda não há envios registrados.</p>
+        </section>
       </div>
 
       <div id="vista-importacoes" hidden>

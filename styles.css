@@ -375,3 +375,10 @@ h1[tabindex="-1"]:focus { outline: none; }
 .logo-login { width: 150px; height: 110px; margin-bottom: 6px; }
 a.marca { text-decoration: none; }
 a.marca span { padding-left: 12px; border-left: 1px solid var(--linha); line-height: 1.6; }
+
+/* ===== Horários de envio ===== */
+input[type="text"], input[type="time"] { background: var(--card); border: 1px solid var(--linha); border-radius: 10px; padding: 9px 10px; min-height: 40px; }
+.dias { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 14px 0 0; padding: 8px 14px 10px; border: 1px solid var(--linha); border-radius: 10px; }
+.dias legend { padding: 0 6px; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.hor-proximo { margin: 10px 0; font-family: var(--fonte-tec); font-size: 1.15rem; }
+.dia-chip { display: inline-block; margin: 0 4px 2px 0; padding: 1px 8px; border-radius: 6px; font-size: .8rem; background: var(--teal-fundo); }

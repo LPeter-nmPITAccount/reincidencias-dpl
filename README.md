@@ -27,7 +27,10 @@ Esta página é a **vitrine e o painel de controle** desse fluxo:
 | **Acompanhamento** | `#/acompanhamento` | Todos com acesso ao painel | Situação de cada ocorrência, filtros, exportação |
 | **Pessoas** | `#/pessoas` | Administrador | Fiscais, supervisores e coordenadores; código do Telegram de cada um |
 | **Equipes** | `#/equipes` | Administrador | Quem cuida de cada equipe; passar equipes de uma pessoa para outra |
+| **Horários** | `#/horarios` | Administrador | Janelas de envio (horário, dias da semana, ativa), próximo envio e últimos envios |
 | **Importações** | `#/importacoes` | Administrador | Enviar o export do Único e o Total Consolidado; últimas importações |
+
+Os horários de envio mudam aqui, **sem mexer em código**: o sistema confere a cada minuto.
 
 As telas têm endereço próprio: **F5 mantém a tela**, o botão voltar do navegador funciona e dá para mandar o link de uma tela específica.
 
@@ -52,7 +55,7 @@ flowchart LR
     F --> R
     T["Telegram"] -->|"cliques nos cards"| W["telegram-webhook"]
     W --> R
-    C["pg_cron<br/>07:50, 13:30, 17:00"] --> E["enviar-cards"]
+    C["pg_cron<br/>a cada minuto"] --> E["enviar-cards"]
     E --> T
     R --> B["Power BI"]
 ```
@@ -108,7 +111,7 @@ flowchart LR
 
 Antes de a página funcionar de ponta a ponta:
 
-- **Banco:** migrações `001` a `018` aplicadas (ficam no repositório principal do projeto).
+- **Banco:** migrações `001` a `020` aplicadas (ficam no repositório principal do projeto).
 - **Authentication:** login por e-mail **ligado** e **cadastro público desligado**. Usuários criados à mão, e cada um ligado a uma pessoa ativa em `pessoas`.
 - **Edge Functions no ar:** `importar-ocorrencias`, `importar-estrutura` e `gerenciar-estrutura`.
 - **Segredo `ALLOWED_ORIGIN`** com o endereço exato da página (`https://seu-site.vercel.app`, sem barra no fim). Sem ele o navegador bloqueia os envios.
@@ -130,6 +133,7 @@ Abra `http://localhost:8000`. Para o login funcionar localmente, o endereço `ht
 | "Sem permissão" | A conta existe, mas não tem pessoa ativa com papel que veja o painel |
 | "Não foi possível falar com o servidor" | `ALLOWED_ORIGIN` errado, ou função não publicada, ou a lista de cabeçalhos permitidos sem `apikey` |
 | Aba Pessoas ou Equipes não carrega | Função `gerenciar-estrutura` fora do ar, ou migração `017` não aplicada |
+| Aba Horários não carrega | Migração `020` não aplicada, ou a função `gerenciar-estrutura` sem a versão com os horários |
 | Painel vazio | Ainda não houve importação, ou a conta não tem `ve_painel` |
 | Layout ou ícone antigos | Cache do navegador: **Ctrl+F5** |
 
