@@ -25,7 +25,7 @@ Esta página é a **vitrine e o painel de controle** desse fluxo:
 | Tela | Endereço | Quem vê | Para que serve |
 |---|---|---|---|
 | **Acompanhamento** | `#/acompanhamento` | Todos com acesso ao painel | Situação de cada ocorrência, filtros, exportação |
-| **Pessoas** | `#/pessoas` | Administrador | Fiscais, supervisores e coordenadores; código do Telegram de cada um |
+| **Pessoas** | `#/pessoas` | Administrador | Fiscais, supervisores, coordenadores e gerentes; código do Telegram e login na página de cada um |
 | **Equipes** | `#/equipes` | Administrador | Quem cuida de cada equipe; passar equipes de uma pessoa para outra |
 | **Horários** | `#/horarios` | Administrador | Janelas de envio (horário, dias da semana, ativa), próximo envio e últimos envios |
 | **Importações** | `#/importacoes` | Administrador | Enviar o export do Único e o Total Consolidado; últimas importações |

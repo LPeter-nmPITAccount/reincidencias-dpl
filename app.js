@@ -854,9 +854,9 @@
 
   // ---------- Abas e tela de Pessoas (só administrador) ----------
   const VISTAS = ["acompanhamento", "pessoas", "equipes", "horarios", "importacoes"];
-  const PAPEIS_GERENCIAVEIS = ["fiscal", "supervisor", "coordenador"];
-  const ORDEM_PAPEL = { fiscal: 0, supervisor: 1, coordenador: 2 };
-  const ROTULO_PAPEL = { fiscal: "Fiscal", supervisor: "Supervisor", coordenador: "Coordenador" };
+  const PAPEIS_GERENCIAVEIS = ["fiscal", "supervisor", "coordenador", "gerente"];
+  const ORDEM_PAPEL = { fiscal: 0, supervisor: 1, coordenador: 2, gerente: 3 };
+  const ROTULO_PAPEL = { fiscal: "Fiscal", supervisor: "Supervisor", coordenador: "Coordenador", gerente: "Gerente" };
   // Cores das lâmpadas reaproveitadas das situações: verde = ok, âmbar = teste, vermelho = sem código
   const LAMPADA_CHAT = { ok: "resolvido", teste: "enviado", sem: "nao_respondido" };
 
@@ -864,6 +864,7 @@
   let pessoasDados = [];
   let equipesDados = [];
   let pesEditando = null;        // pessoa em edição (null = nova)
+  let pesDesligarArmado = null;  // temporizador do "clique de novo" ao desligar o login
   let pesRemoverArmado = null;   // temporizador do "clique de novo para confirmar"
   const pesFiltros = { busca: "", papel: "", chat: "", inativos: false };
 
@@ -1035,6 +1036,17 @@
       }
       tr.appendChild(tdChat);
 
+      const tdLogin = el("td");
+      if (p.papel === "fiscal") {
+        tdLogin.append(el("span", "muted", "Não usa a página"));
+      } else {
+        const c = el("span", "chat-celula");
+        c.append(lampada(p.tem_login ? "resolvido" : "sem_notificacao", false), el("span", "", p.tem_login ? "Com login" : "Sem login"));
+        tdLogin.appendChild(c);
+        if (p.tem_login && p.email) tdLogin.append(el("span", "eq-base", p.email));
+      }
+      tr.appendChild(tdLogin);
+
       const tdAcao = el("td");
       const b = el("button", "secundario", "Editar");
       b.type = "button";
@@ -1051,7 +1063,13 @@
   function ajustarCamposEditor() {
     const papel = $("pes-papel").value;
     $("pes-campo-matricula").hidden = papel !== "fiscal";
-    $("pes-campo-chat").hidden = papel === "coordenador";
+    $("pes-campo-chat").hidden = !(papel === "fiscal" || papel === "supervisor");   // só quem recebe cards
+    $("pes-campo-login").hidden = papel === "fiscal";                                 // fiscal não usa a página
+  }
+
+  function desarmarDesligar() {
+    if (pesDesligarArmado) { clearTimeout(pesDesligarArmado); pesDesligarArmado = null; }
+    $("btn-pes-desligar-login").textContent = "Desligar login";
   }
 
   function desarmarRemover() {
@@ -1062,6 +1080,7 @@
   function abrirEditorPessoa(p) {
     pesEditando = p || null;
     desarmarRemover();
+    desarmarDesligar();
     statusEditorPes("");
     $("pes-editor-titulo").textContent = p ? "Editar pessoa" : "Nova pessoa";
     $("pes-nome").value = p ? p.nome : "";
@@ -1074,6 +1093,11 @@
       : p && p.chat === "teste" ? "Tem um ID de teste. Digite o código real para substituir."
       : "Ainda sem código. A pessoa manda /start para o bot e informa o número que ele devolver.";
     $("btn-pes-remover-chat").hidden = !(p && p.chat !== "sem");
+    $("pes-login").value = "";
+    $("pes-login-info").textContent = p && p.tem_login
+      ? "Login ligado a " + p.email + ". Para trocar, digite outro e-mail."
+      : "Sem login. Crie o usuário antes em Authentication, Users, no Supabase (marque Auto Confirm) e digite aqui o mesmo e-mail.";
+    $("btn-pes-desligar-login").hidden = !(p && p.tem_login);
     ajustarCamposEditor();
     $("pes-editor").hidden = false;
     $("pes-editor").scrollIntoView({ block: "start" });
@@ -1083,8 +1107,10 @@
   function fecharEditorPessoa() {
     pesEditando = null;
     desarmarRemover();
+    desarmarDesligar();
     $("pes-editor").hidden = true;
     $("pes-chat").value = "";
+    $("pes-login").value = "";
     statusEditorPes("");
   }
 
@@ -1108,12 +1134,20 @@
       if (r.status === 401) return sair("Sua sessão expirou. Entre novamente.");
       if (r.status !== 200) return statusEditorPes(msgFuncao(r.status, r.dados), true);
 
-      if (codigo && papel !== "coordenador") {
+      // A pessoa já foi salva: se algo depois falhar, o editor continua aberto NESSA pessoa (não cria duplicada)
+      const reabrir = async (msg) => {
+        await carregarPessoas();
+        pesEditando = pessoasDados.find((x) => x.id === r.dados.id) || pesEditando;
+        statusEditorPes(msg, true);
+      };
+      if (codigo && (papel === "fiscal" || papel === "supervisor")) {
         const r2 = await chamarFuncao("gerenciar-estrutura", { acao: "definir_chat", pessoa_id: r.dados.id, chat_id: codigo });
-        if (r2.status !== 200) {
-          await carregarPessoas();
-          return statusEditorPes("Pessoa salva, mas o código não: " + msgFuncao(r2.status, r2.dados), true);
-        }
+        if (r2.status !== 200) return await reabrir("Pessoa salva, mas o código não: " + msgFuncao(r2.status, r2.dados));
+      }
+      const login = $("pes-login").value.trim();
+      if (login && papel !== "fiscal") {
+        const r3 = await chamarFuncao("gerenciar-estrutura", { acao: "vincular_login", pessoa_id: r.dados.id, email: login });
+        if (r3.status !== 200) return await reabrir("Pessoa salva, mas o login não: " + msgFuncao(r3.status, r3.dados));
       }
       await carregarPessoas();
       fecharEditorPessoa();
@@ -1123,6 +1157,29 @@
       statusEditorPes(MSG_SEM_SERVIDOR, true);
     } finally {
       btn.disabled = false;
+    }
+  }
+
+  // Desligar o login tira o acesso da pessoa à página: pede um segundo clique para confirmar
+  async function aoDesligarLogin() {
+    if (!pesEditando) return;
+    if (!pesDesligarArmado) {
+      $("btn-pes-desligar-login").textContent = "Clique de novo para confirmar";
+      pesDesligarArmado = setTimeout(desarmarDesligar, 5000);
+      return;
+    }
+    desarmarDesligar();
+    statusEditorPes("Desligando…");
+    try {
+      const r = await chamarFuncao("gerenciar-estrutura", { acao: "vincular_login", pessoa_id: pesEditando.id, email: null });
+      if (r.status === 401) return sair("Sua sessão expirou. Entre novamente.");
+      if (r.status !== 200) return statusEditorPes(msgFuncao(r.status, r.dados), true);
+      await carregarPessoas();
+      fecharEditorPessoa();
+      statusPes("Login desligado.");
+    } catch (e) {
+      if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+      statusEditorPes(MSG_SEM_SERVIDOR, true);
     }
   }
 
@@ -1699,6 +1756,7 @@
     $("btn-pes-nova").addEventListener("click", () => abrirEditorPessoa(null));
     $("btn-pes-cancelar").addEventListener("click", fecharEditorPessoa);
     $("btn-pes-remover-chat").addEventListener("click", aoRemoverCodigo);
+    $("btn-pes-desligar-login").addEventListener("click", aoDesligarLogin);
     $("pes-editor").addEventListener("submit", aoSalvarPessoa);
     $("pes-papel").addEventListener("change", ajustarCamposEditor);
     let esperaPes = null;

@@ -159,6 +159,7 @@
                 <option value="fiscal">Fiscal</option>
                 <option value="supervisor">Supervisor</option>
                 <option value="coordenador">Coordenador</option>
+                <option value="gerente">Gerente</option>
               </select>
             </div>
             <div class="campo" id="pes-campo-matricula">
@@ -172,6 +173,12 @@
             <input id="pes-chat" type="text" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="o número que o bot mostrou no /start">
             <p id="pes-chat-info" class="muted"></p>
             <button id="btn-pes-remover-chat" type="button" class="secundario" hidden>Remover código</button>
+          </div>
+          <div id="pes-campo-login" class="campo-chat">
+            <label for="pes-login" class="rotulo-arquivo">Login na página (e-mail)</label>
+            <input id="pes-login" type="email" maxlength="254" autocomplete="off" placeholder="e-mail do usuário criado no Supabase">
+            <p id="pes-login-info" class="muted"></p>
+            <button id="btn-pes-desligar-login" type="button" class="secundario" hidden>Desligar login</button>
           </div>
           <p id="pes-editor-status" class="envio-status" role="status" aria-live="polite"></p>
           <div class="acoes">
@@ -192,6 +199,7 @@
               <option value="fiscal">Fiscal</option>
               <option value="supervisor">Supervisor</option>
               <option value="coordenador">Coordenador</option>
+              <option value="gerente">Gerente</option>
             </select>
           </div>
           <div class="campo">
@@ -216,6 +224,7 @@
                 <th scope="col">Matrícula</th>
                 <th scope="col" class="num">Equipes</th>
                 <th scope="col">Telegram</th>
+                <th scope="col">Login na página</th>
                 <th scope="col"><span class="so-leitor">Ações</span></th>
               </tr>
             </thead>
