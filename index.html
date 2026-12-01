@@ -64,6 +64,7 @@
       <button type="button" data-vista="pessoas">Pessoas</button>
       <button type="button" data-vista="equipes">Equipes</button>
       <button type="button" data-vista="horarios">Horários</button>
+      <button type="button" data-vista="diagnostico">Diagnóstico</button>
       <button type="button" data-vista="importacoes">Importações</button>
     </nav>
 
@@ -385,6 +386,60 @@
             </table>
           </div>
           <p id="hor-envios-vazio" class="muted" hidden>Ainda não há envios registrados.</p>
+        </section>
+      </div>
+
+      <div id="vista-diagnostico" hidden>
+        <div class="titulo-linha">
+          <h1 tabindex="-1">Diagnóstico</h1>
+          <div class="atualiza">
+            <button id="btn-diag-rodar" type="button" class="primario">▶ Executar diagnóstico</button>
+          </div>
+        </div>
+        <p class="muted subtitulo">Para descobrir por que algo não está enviando, chegando ao Power BI ou atualizando. Só lê o sistema: nada é alterado.</p>
+        <p id="diag-status" class="envio-status" role="status" aria-live="polite"></p>
+
+        <dl id="diag-resumo" class="previa" hidden></dl>
+
+        <section class="cartao envio" aria-labelledby="diag-achados-titulo">
+          <h2 id="diag-achados-titulo">O que foi encontrado</h2>
+          <ul id="diag-achados" class="diag-lista"></ul>
+        </section>
+
+        <section class="cartao envio" aria-labelledby="diag-oe-titulo">
+          <h2 id="diag-oe-titulo">Por que esta ocorrência não gerou card?</h2>
+          <p class="muted">Digite o número da OE e o sistema explica, passo a passo, onde ela para.</p>
+          <form id="diag-oe-form" autocomplete="off">
+            <div class="editor-grade">
+              <div class="campo">
+                <label for="diag-oe">Número da OE</label>
+                <input id="diag-oe" type="text" inputmode="numeric" maxlength="12" required>
+              </div>
+              <button id="btn-diag-oe" type="submit" class="primario">Investigar</button>
+            </div>
+          </form>
+          <p id="diag-oe-status" class="envio-status" role="status" aria-live="polite"></p>
+          <ol id="diag-oe-passos" class="diag-passos"></ol>
+          <p id="diag-oe-conclusao" class="diag-conclusao" role="status" hidden></p>
+        </section>
+
+        <section class="cartao envio" aria-labelledby="diag-testes-titulo">
+          <h2 id="diag-testes-titulo">Testes de envio</h2>
+          <p class="muted">A mensagem de teste vai <strong>só para você</strong>: para o chat de teste ou, se não houver, para o código cadastrado no seu perfil. Nenhum fiscal recebe nada.</p>
+          <div class="acoes">
+            <button id="btn-diag-msg" type="button" class="secundario">📨 Enviar mensagem de teste para mim</button>
+          </div>
+          <p id="diag-msg-status" class="envio-status" role="status" aria-live="polite"></p>
+
+          <p class="muted">Para conferir o código do Telegram de uma pessoa <strong>sem mandar mensagem</strong>, o sistema só consulta o Telegram:</p>
+          <div class="editor-grade">
+            <div class="campo">
+              <label for="diag-pessoa">Pessoa</label>
+              <select id="diag-pessoa"></select>
+            </div>
+            <button id="btn-diag-chat" type="button" class="secundario">🔎 Verificar código</button>
+          </div>
+          <p id="diag-chat-status" class="envio-status" role="status" aria-live="polite"></p>
         </section>
       </div>
 

@@ -853,7 +853,7 @@
   }
 
   // ---------- Abas e tela de Pessoas (só administrador) ----------
-  const VISTAS = ["acompanhamento", "pessoas", "equipes", "horarios", "importacoes"];
+  const VISTAS = ["acompanhamento", "pessoas", "equipes", "horarios", "diagnostico", "importacoes"];
   const PAPEIS_GERENCIAVEIS = ["fiscal", "supervisor", "coordenador", "gerente"];
   const ORDEM_PAPEL = { fiscal: 0, supervisor: 1, coordenador: 2, gerente: 3 };
   const ROTULO_PAPEL = { fiscal: "Fiscal", supervisor: "Supervisor", coordenador: "Coordenador", gerente: "Gerente" };
@@ -870,7 +870,7 @@
 
   const recebeCard = (p) => p.papel === "fiscal" || p.papel === "supervisor";
 
-  const ROTULO_VISTA = { acompanhamento: "Acompanhamento", pessoas: "Pessoas", equipes: "Equipes", horarios: "Horários de envio", importacoes: "Importações" };
+  const ROTULO_VISTA = { acompanhamento: "Acompanhamento", pessoas: "Pessoas", equipes: "Equipes", horarios: "Horários de envio", diagnostico: "Diagnóstico", importacoes: "Importações" };
 
   // A tela vem do endereço (#/pessoas, #/equipes...): F5, "voltar" e links funcionam
   function rotaAtual() {
@@ -887,6 +887,7 @@
     document.title = ROTULO_VISTA[nome] + " - Reincidências DPL";
     if (nome === "pessoas" || nome === "equipes") carregarPessoas();
     if (nome === "horarios") carregarJanelas();
+    if (nome === "diagnostico") { carregarPessoas(); rodarDiagnostico(); }
     if (nome === "importacoes") carregarImportacoes();
     if (focar) {
       const titulo = document.querySelector("#vista-" + nome + " h1");
@@ -969,6 +970,7 @@
     mostrarVista("acompanhamento", false);
     $("imp-corpo").replaceChildren();
     limparJanelas();
+    limparDiagnostico();
   }
 
   async function carregarPessoas() {
@@ -982,6 +984,7 @@
       statusPes("Atualizado às " + hora(new Date().toISOString()) + ".");
       desenharPessoas();
       desenharEquipes();
+      preencherPessoasDiag();
     } catch (e) {
       if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
       statusPes(MSG_SEM_SERVIDOR, true);
@@ -1695,6 +1698,183 @@
     }
   }
 
+  // ---------- Diagnóstico (só administrador) ----------
+  const MSG_SEM_DIAG = "Não foi possível falar com a função diagnostico. Ela foi publicada no Supabase? E o ALLOWED_ORIGIN está certo?";
+  const LAMPADA_NIVEL = { erro: "nao_respondido", aviso: "enviado", ok: "resolvido" };
+
+  function statusEm(id, texto, erro) {
+    const p = $(id);
+    p.textContent = texto || "";
+    p.className = "envio-status" + (erro ? " erro" : "");
+  }
+
+  function haQuanto(iso) {
+    if (!iso) return "nunca";
+    const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (min < 1) return "agora";
+    if (min < 60) return "há " + min + " min";
+    if (min < 1440) return "há " + Math.round(min / 60) + " h";
+    return "há " + Math.round(min / 1440) + (Math.round(min / 1440) === 1 ? " dia" : " dias");
+  }
+
+  function limparDiagnostico() {
+    $("diag-resumo").replaceChildren();
+    $("diag-resumo").hidden = true;
+    $("diag-achados").replaceChildren();
+    $("diag-oe-passos").replaceChildren();
+    $("diag-oe-conclusao").hidden = true;
+    $("diag-oe").value = "";
+    for (const id of ["diag-status", "diag-oe-status", "diag-msg-status", "diag-chat-status"]) statusEm(id, "");
+  }
+
+  function preencherPessoasDiag() {
+    const sel = $("diag-pessoa");
+    const atual = sel.value;
+    sel.replaceChildren(opcao("", "Escolha…"));
+    for (const papel of ["fiscal", "supervisor"]) {
+      const grupo = document.createElement("optgroup");
+      grupo.label = ROTULO_PAPEL[papel] + "es";
+      for (const p of pessoasDados.filter((x) => x.papel === papel && x.ativo).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))) {
+        grupo.appendChild(opcao(p.id, p.nome));
+      }
+      if (grupo.children.length) sel.appendChild(grupo);
+    }
+    sel.value = [...sel.querySelectorAll("option")].some((o) => o.value === atual) ? atual : "";
+  }
+
+  async function chamarDiag(corpo) {
+    const r = await chamarFuncao("diagnostico", corpo);
+    if (r.status === 401) { sair("Sua sessão expirou. Entre novamente."); return null; }
+    return r;
+  }
+
+  async function rodarDiagnostico() {
+    const btn = $("btn-diag-rodar");
+    btn.disabled = true;
+    statusEm("diag-status", "Verificando…");
+    try {
+      const r = await chamarDiag({ acao: "geral" });
+      if (!r) return;
+      if (r.status !== 200) return statusEm("diag-status", msgFuncao(r.status, r.dados), true);
+      desenharDiagnostico(r.dados);
+      statusEm("diag-status", "Verificado às " + hora(new Date().toISOString()) + ".");
+    } catch (e) {
+      if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+      statusEm("diag-status", MSG_SEM_DIAG, true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function desenharDiagnostico(d) {
+    const b = d.banco || {};
+    const dados = b.dados || {};
+    const alvo = b.alvo || {};
+    const notif = dados.notificacoes || {};
+    const resumo = $("diag-resumo");
+    resumo.replaceChildren(
+      itemPrevia("Modo", d.modo_teste ? "Teste" : "Produção"),
+      itemPrevia("Última importação", haQuanto(dados.ultima_importacao)),
+      itemPrevia("Último envio", haQuanto(dados.ultimo_envio)),
+      itemPrevia("Última resposta", haQuanto(dados.ultima_resposta)),
+      itemPrevia("Prontas para card", alvo.total !== undefined ? alvo.prontas + " de " + alvo.total : "-"),
+      itemPrevia("Cards aguardando resposta", (notif.enviado || 0) + (notif.nao_respondido || 0)),
+      itemPrevia("Cliques na fila do Telegram", d.webhook ? d.webhook.pendentes : "-"),
+      itemPrevia("Conexões do Power BI", b.bi && b.bi.conexoes_agora !== undefined ? b.bi.conexoes_agora + " de " + b.bi.limite_conexoes : "-")
+    );
+    resumo.hidden = false;
+
+    const ordem = { erro: 0, aviso: 1, ok: 2 };
+    const lista = $("diag-achados");
+    lista.replaceChildren();
+    for (const a of (d.achados || []).slice().sort((x, y) => ordem[x.nivel] - ordem[y.nivel])) {
+      const li = el("li");
+      const t = el("div", "diag-texto");
+      t.append(el("span", "area", a.area), document.createTextNode(a.texto));
+      if (a.dica) t.append(el("span", "dica", a.dica));
+      li.append(lampada(LAMPADA_NIVEL[a.nivel] || "sem_notificacao", a.nivel === "erro"), t);
+      lista.appendChild(li);
+    }
+  }
+
+  async function aoInvestigarOE(ev) {
+    ev.preventDefault();
+    const numero = $("diag-oe").value.trim();
+    if (!/^\d{1,12}$/.test(numero)) return statusEm("diag-oe-status", "Digite só o número da OE (sem o sufixo entre parênteses).", true);
+    const btn = $("btn-diag-oe");
+    btn.disabled = true;
+    statusEm("diag-oe-status", "Investigando…");
+    $("diag-oe-passos").replaceChildren();
+    $("diag-oe-conclusao").hidden = true;
+    try {
+      const r = await chamarDiag({ acao: "investigar_oe", oe: Number(numero) });
+      if (!r) return;
+      if (r.status !== 200) return statusEm("diag-oe-status", msgFuncao(r.status, r.dados), true);
+      statusEm("diag-oe-status", "");
+      const ol = $("diag-oe-passos");
+      for (const p of r.dados.passos || []) {
+        const li = el("li");
+        const t = el("div", "diag-texto");
+        t.append(el("strong", "", p.titulo));
+        if (p.detalhe) t.append(el("span", "dica", p.detalhe));
+        li.append(lampada(p.ok === true ? "resolvido" : p.ok === false ? "nao_respondido" : "sem_notificacao", false), t);
+        ol.appendChild(li);
+      }
+      const c = $("diag-oe-conclusao");
+      c.className = "diag-conclusao " + (r.dados.conclusao ? r.dados.conclusao.nivel : "aviso");
+      c.textContent = r.dados.conclusao ? r.dados.conclusao.texto : "";
+      c.hidden = !r.dados.conclusao;
+    } catch (e) {
+      if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+      statusEm("diag-oe-status", MSG_SEM_DIAG, true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function aoTestarMensagem() {
+    const btn = $("btn-diag-msg");
+    btn.disabled = true;
+    statusEm("diag-msg-status", "Enviando…");
+    try {
+      const r = await chamarDiag({ acao: "testar_mensagem" });
+      if (!r) return;
+      if (r.status !== 200 && !(r.dados && r.dados.erro)) return statusEm("diag-msg-status", msgFuncao(r.status, r.dados), true);
+      if (r.dados.ok) statusEm("diag-msg-status", "Enviada. Confira o seu Telegram: se a mensagem chegou, o bot e o seu chat estão funcionando.");
+      else statusEm("diag-msg-status", r.dados.erro || "Não foi possível enviar.", true);
+    } catch (e) {
+      if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+      statusEm("diag-msg-status", MSG_SEM_DIAG, true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function aoVerificarChat() {
+    const id = $("diag-pessoa").value;
+    if (!id) return statusEm("diag-chat-status", "Escolha uma pessoa.", true);
+    const btn = $("btn-diag-chat");
+    btn.disabled = true;
+    statusEm("diag-chat-status", "Consultando o Telegram…");
+    try {
+      const r = await chamarDiag({ acao: "verificar_chat", pessoa_id: id });
+      if (!r) return;
+      if (r.status !== 200 && !(r.dados && r.dados.erro)) return statusEm("diag-chat-status", msgFuncao(r.status, r.dados), true);
+      if (r.dados.ok) {
+        statusEm("diag-chat-status", r.dados.primeiro_nome
+          ? "Código encontrado: o Telegram mostra o primeiro nome \"" + r.dados.primeiro_nome + "\". Confira se é a pessoa certa. (Não detecta se ela bloqueou o bot.)"
+          : "Código encontrado. (Não detecta se a pessoa bloqueou o bot.)");
+      } else {
+        statusEm("diag-chat-status", r.dados.erro || "Não foi possível verificar.", true);
+      }
+    } catch (e) {
+      if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+      statusEm("diag-chat-status", MSG_SEM_DIAG, true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   // ---------- Tema (automático / claro / escuro) ----------
   function temaAtual() {
     try {
@@ -1751,6 +1931,10 @@
     $("btn-hor-cancelar").addEventListener("click", fecharEditorHor);
     $("btn-hor-remover").addEventListener("click", aoRemoverJanela);
     $("hor-editor").addEventListener("submit", aoSalvarJanela);
+    $("btn-diag-rodar").addEventListener("click", rodarDiagnostico);
+    $("diag-oe-form").addEventListener("submit", aoInvestigarOE);
+    $("btn-diag-msg").addEventListener("click", aoTestarMensagem);
+    $("btn-diag-chat").addEventListener("click", aoVerificarChat);
     $("eq-de").addEventListener("change", desarmarPassar);
     $("eq-para").addEventListener("change", desarmarPassar);
     $("btn-pes-nova").addEventListener("click", () => abrirEditorPessoa(null));

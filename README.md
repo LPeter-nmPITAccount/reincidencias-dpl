@@ -28,6 +28,7 @@ Esta página é a **vitrine e o painel de controle** desse fluxo:
 | **Pessoas** | `#/pessoas` | Administrador | Fiscais, supervisores, coordenadores e gerentes; código do Telegram e login na página de cada um |
 | **Equipes** | `#/equipes` | Administrador | Quem cuida de cada equipe; passar equipes de uma pessoa para outra |
 | **Horários** | `#/horarios` | Administrador | Janelas de envio (horário, dias da semana, ativa), próximo envio e últimos envios |
+| **Diagnóstico** | `#/diagnostico` | Administrador | Descobrir por que algo não envia, não chega ao Power BI ou não atualiza |
 | **Importações** | `#/importacoes` | Administrador | Enviar o export do Único e o Total Consolidado; últimas importações |
 
 Os horários de envio mudam aqui, **sem mexer em código**: o sistema confere a cada minuto.
@@ -113,7 +114,7 @@ Antes de a página funcionar de ponta a ponta:
 
 - **Banco:** migrações `001` a `020` aplicadas (ficam no repositório principal do projeto).
 - **Authentication:** login por e-mail **ligado** e **cadastro público desligado**. Usuários criados à mão, e cada um ligado a uma pessoa ativa em `pessoas`.
-- **Edge Functions no ar:** `importar-ocorrencias`, `importar-estrutura` e `gerenciar-estrutura`.
+- **Edge Functions no ar:** `importar-ocorrencias`, `importar-estrutura`, `gerenciar-estrutura` e `diagnostico`.
 - **Segredo `ALLOWED_ORIGIN`** com o endereço exato da página (`https://seu-site.vercel.app`, sem barra no fim). Sem ele o navegador bloqueia os envios.
 
 ## 💻 Rodar no seu computador
@@ -133,6 +134,7 @@ Abra `http://localhost:8000`. Para o login funcionar localmente, o endereço `ht
 | "Sem permissão" | A conta existe, mas não tem pessoa ativa com papel que veja o painel |
 | "Não foi possível falar com o servidor" | `ALLOWED_ORIGIN` errado, ou função não publicada, ou a lista de cabeçalhos permitidos sem `apikey` |
 | Aba Pessoas ou Equipes não carrega | Função `gerenciar-estrutura` fora do ar, ou migração `017` não aplicada |
+| Aba Diagnóstico não carrega | Função `diagnostico` não publicada, ou migração `023` não aplicada |
 | Aba Horários não carrega | Migração `020` não aplicada, ou a função `gerenciar-estrutura` sem a versão com os horários |
 | Painel vazio | Ainda não houve importação, ou a conta não tem `ve_painel` |
 | Layout ou ícone antigos | Cache do navegador: **Ctrl+F5** |

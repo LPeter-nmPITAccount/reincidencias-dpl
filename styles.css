@@ -382,3 +382,17 @@ input[type="text"], input[type="time"] { background: var(--card); border: 1px so
 .dias legend { padding: 0 6px; font-size: .85rem; font-weight: 600; color: var(--muted); }
 .hor-proximo { margin: 10px 0; font-family: var(--fonte-tec); font-size: 1.15rem; }
 .dia-chip { display: inline-block; margin: 0 4px 2px 0; padding: 1px 8px; border-radius: 6px; font-size: .8rem; background: var(--teal-fundo); }
+
+/* ===== Diagnóstico ===== */
+.diag-lista, .diag-passos { list-style: none; margin: 8px 0 0; padding: 0; }
+.diag-lista li, .diag-passos li { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--linha); }
+.diag-lista li:last-child, .diag-passos li:last-child { border-bottom: 0; }
+.diag-lista .lampada, .diag-passos .lampada { margin-top: 5px; }
+.diag-texto { min-width: 0; }
+.diag-texto .area { font-family: var(--fonte-tec); font-weight: 600; margin-right: 6px; }
+.diag-texto .dica { display: block; margin-top: 2px; font-size: .86rem; color: var(--muted); }
+.diag-conclusao { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-weight: 600; }
+.diag-conclusao.ok { background: var(--b-resolvido-bg); color: var(--b-resolvido-fg); }
+.diag-conclusao.aviso { background: var(--aviso-fundo); color: var(--b-pendencia-fg); }
+.diag-conclusao.erro { background: var(--erro-fundo); color: var(--erro); }
+.campo input[type="text"] { width: 100%; }
