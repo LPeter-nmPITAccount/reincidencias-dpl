@@ -398,6 +398,36 @@
         </div>
         <p id="hor-vazio" class="vazio" hidden>Nenhuma janela cadastrada. Clique em “Nova janela”.</p>
 
+        <section class="cartao envio" aria-labelledby="alerta-titulo">
+          <h2 id="alerta-titulo">Alerta diário no Telegram</h2>
+          <p class="muted">Todo dia, o sistema manda ao Telegram do administrador um resumo do diagnóstico: problemas, avisos e os números principais. É o jeito de saber se algo quebrou sem precisar abrir a página.</p>
+          <form id="alerta-form" autocomplete="off">
+            <div class="editor-grade">
+              <div class="campo">
+                <label for="alerta-hora">Horário (Fortaleza)</label>
+                <input id="alerta-hora" type="time" required>
+              </div>
+              <label class="check"><input id="alerta-ativo" type="checkbox"> Alerta ligado</label>
+              <label class="check"><input id="alerta-so-problema" type="checkbox"> Só avisar quando houver problema</label>
+            </div>
+            <fieldset id="alerta-dias" class="dias">
+              <legend>Dias da semana</legend>
+              <label class="check"><input type="checkbox" value="1"> Seg</label>
+              <label class="check"><input type="checkbox" value="2"> Ter</label>
+              <label class="check"><input type="checkbox" value="3"> Qua</label>
+              <label class="check"><input type="checkbox" value="4"> Qui</label>
+              <label class="check"><input type="checkbox" value="5"> Sex</label>
+              <label class="check"><input type="checkbox" value="6"> Sáb</label>
+              <label class="check"><input type="checkbox" value="7"> Dom</label>
+            </fieldset>
+            <p id="alerta-status" class="envio-status" role="status" aria-live="polite"></p>
+            <div class="acoes">
+              <button id="btn-alerta-salvar" type="submit" class="primario">Salvar alerta</button>
+              <button id="btn-alerta-agora" type="button" class="secundario">📨 Enviar agora para mim</button>
+            </div>
+          </form>
+        </section>
+
         <section class="cartao envio" aria-labelledby="hor-envios-titulo">
           <h2 id="hor-envios-titulo">Últimos envios</h2>
           <div class="tabela-wrap">

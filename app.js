@@ -1656,6 +1656,7 @@
   }
 
   function desenharJanelas(dados) {
+    preencherAlerta(dados.alerta);
     const aviso = $("hor-aviso");
     aviso.hidden = false;
     aviso.textContent = dados.modo_teste
@@ -1716,6 +1717,63 @@
       ec.appendChild(tr);
     }
     $("hor-envios-vazio").hidden = envios.length > 0;
+  }
+
+  // ----- Alerta diário no Telegram -----
+  function statusAlerta(texto, erro) {
+    const p = $("alerta-status");
+    p.textContent = texto || "";
+    p.className = "envio-status" + (erro ? " erro" : "");
+  }
+
+  function preencherAlerta(a) {
+    if (!a) return;
+    $("alerta-hora").value = a.hora || "08:30";
+    $("alerta-ativo").checked = !!a.ativo;
+    $("alerta-so-problema").checked = !!a.so_se_problema;
+    const dias = Array.isArray(a.dias) ? a.dias : [1, 2, 3, 4, 5];
+    for (const cx of document.querySelectorAll("#alerta-dias input")) cx.checked = dias.includes(Number(cx.value));
+  }
+
+  async function aoSalvarAlerta(ev) {
+    ev.preventDefault();
+    const dias = [...document.querySelectorAll("#alerta-dias input:checked")].map((cx) => Number(cx.value));
+    if (dias.length === 0) return statusAlerta("Escolha ao menos um dia da semana.", true);
+    const btn = $("btn-alerta-salvar");
+    btn.disabled = true;
+    statusAlerta("Salvando…");
+    try {
+      const r = await chamarFuncao("gerenciar-estrutura", {
+        acao: "salvar_alerta", hora: $("alerta-hora").value, dias,
+        ativo: $("alerta-ativo").checked, so_se_problema: $("alerta-so-problema").checked,
+      });
+      if (r.status === 401) return sair("Sua sessão expirou. Entre novamente.");
+      if (r.status !== 200) return statusAlerta(msgFuncao(r.status, r.dados), true);
+      statusAlerta($("alerta-ativo").checked ? "Salvo. O alerta chega no horário escolhido." : "Salvo. O alerta está desligado.");
+    } catch (e) {
+      if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+      statusAlerta(MSG_SEM_SERVIDOR, true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function aoEnviarAlertaAgora() {
+    const btn = $("btn-alerta-agora");
+    btn.disabled = true;
+    statusAlerta("Montando o resumo e enviando…");
+    try {
+      const r = await chamarFuncao("diagnostico", { acao: "enviar_alerta_agora" });
+      if (r.status === 401) return sair("Sua sessão expirou. Entre novamente.");
+      if (r.status !== 200 && !(r.dados && r.dados.erro)) return statusAlerta(msgFuncao(r.status, r.dados), true);
+      if (r.dados.ok) statusAlerta("Enviado. Confira o seu Telegram.");
+      else statusAlerta(r.dados.erro || "Não foi possível enviar.", true);
+    } catch (e) {
+      if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+      statusAlerta("Não foi possível falar com a função diagnostico. Ela foi publicada no Supabase?", true);
+    } finally {
+      btn.disabled = false;
+    }
   }
 
   function desarmarRemoverHor() {
@@ -2057,6 +2115,8 @@
     $("btn-hor-cancelar").addEventListener("click", fecharEditorHor);
     $("btn-hor-remover").addEventListener("click", aoRemoverJanela);
     $("hor-editor").addEventListener("submit", aoSalvarJanela);
+    $("alerta-form").addEventListener("submit", aoSalvarAlerta);
+    $("btn-alerta-agora").addEventListener("click", aoEnviarAlertaAgora);
     $("btn-diag-rodar").addEventListener("click", rodarDiagnostico);
     $("diag-oe-form").addEventListener("submit", aoInvestigarOE);
     $("btn-diag-msg").addEventListener("click", aoTestarMensagem);

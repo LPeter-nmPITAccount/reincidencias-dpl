@@ -27,7 +27,7 @@ Esta página é a **vitrine e o painel de controle** desse fluxo:
 | **Acompanhamento** | `#/acompanhamento` | Todos com acesso ao painel | Situação de cada ocorrência, filtros, exportação |
 | **Pessoas** | `#/pessoas` | Administrador | Fiscais, supervisores, coordenadores e gerentes; código do Telegram e login na página de cada um |
 | **Equipes** | `#/equipes` | Administrador | Quem cuida de cada equipe; passar equipes de uma pessoa para outra |
-| **Horários** | `#/horarios` | Administrador | Janelas de envio (horário, dias da semana, ativa), próximo envio e últimos envios |
+| **Horários** | `#/horarios` | Administrador | Janelas de envio (horário, dias da semana, ativa), próximo envio, últimos envios e o **alerta diário** no Telegram |
 | **Diagnóstico** | `#/diagnostico` | Administrador | Descobrir por que algo não envia, não chega ao Power BI ou não atualiza |
 | **Importações** | `#/importacoes` | Administrador | Enviar o export do Único e o Total Consolidado; últimas importações |
 
