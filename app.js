@@ -173,7 +173,9 @@
     $("usuario").textContent = eu.nome + " (" + papel.nome + ")";
     $("saudacao").textContent = saudacao(eu.nome);
     ehAdmin = !!papel.pode_subir_arquivo;
-    $("abas").hidden = !ehAdmin;
+    $("lateral").hidden = !ehAdmin;
+    $("btn-menu").hidden = !ehAdmin;
+    if (!ehAdmin) fecharMenu();
     mostrar("tela-painel");
     aplicarRota(false);
     await atualizar();
@@ -878,7 +880,32 @@
     return VISTAS.includes(nome) ? nome : "acompanhamento";
   }
 
+  // ----- Menu lateral: recolher (telas largas) e gaveta (celular) -----
+  function abrirMenu() {
+    $("tela-painel").classList.add("menu-aberto");
+    $("lateral-fundo").hidden = false;
+    $("btn-menu").setAttribute("aria-expanded", "true");
+    const atual = document.querySelector("#abas button[aria-current]") || document.querySelector("#abas button");
+    if (atual) atual.focus();
+  }
+  function fecharMenu() {
+    const aberto = $("tela-painel").classList.contains("menu-aberto");
+    $("tela-painel").classList.remove("menu-aberto");
+    $("lateral-fundo").hidden = true;
+    $("btn-menu").setAttribute("aria-expanded", "false");
+    return aberto;
+  }
+  function aplicarRecolhido(recolhido) {
+    $("tela-painel").classList.toggle("recolhida", recolhido);
+    const b = $("btn-recolher");
+    b.setAttribute("aria-pressed", String(recolhido));
+    b.setAttribute("aria-label", recolhido ? "Expandir o menu" : "Recolher o menu");
+    b.title = recolhido ? "Expandir o menu" : "Recolher o menu";
+    try { localStorage.setItem("lateral", recolhido ? "recolhida" : "aberta"); } catch (_) { /* vale só nesta visita */ }
+  }
+
   function mostrarVista(nome, focar) {
+    fecharMenu();
     for (const v of VISTAS) $("vista-" + v).hidden = v !== nome;
     for (const b of document.querySelectorAll("#abas button")) {
       if (b.dataset.vista === nome) b.setAttribute("aria-current", "page");
@@ -1903,6 +1930,13 @@
       b.addEventListener("click", () => irParaVista(b.dataset.vista));
     }
     window.addEventListener("hashchange", () => aplicarRota(true));
+    $("btn-menu").addEventListener("click", () => ($("tela-painel").classList.contains("menu-aberto") ? fecharMenu() : abrirMenu()));
+    $("lateral-fundo").addEventListener("click", fecharMenu);
+    $("btn-recolher").addEventListener("click", () => aplicarRecolhido(!$("tela-painel").classList.contains("recolhida")));
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && fecharMenu()) $("btn-menu").focus();
+    });
+    try { aplicarRecolhido(localStorage.getItem("lateral") === "recolhida"); } catch (_) { aplicarRecolhido(false); }
     $("btn-pes-recarregar").addEventListener("click", carregarPessoas);
     $("btn-eq-recarregar").addEventListener("click", carregarPessoas);
     let esperaEq = null;
