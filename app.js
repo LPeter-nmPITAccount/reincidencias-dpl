@@ -1989,11 +1989,12 @@
   }
 
   // ----- Backup (zip montado no navegador, tabela por tabela) -----
-  const LEIAME_BACKUP = (data, tabelas) => [
+  const LEIAME_BACKUP = (data, tabelas, protegido) => [
     "BACKUP DO SISTEMA REINCIDENCIAS DPL",
     "Gerado em " + data + " (horario de Fortaleza).",
     "",
     "ATENCAO: este arquivo tem dados de pessoas (nomes, matriculas, codigos do Telegram).",
+    protegido ? "Este arquivo esta protegido por senha (AES-256). Abra com 7-Zip, WinRAR ou WinZip; o Explorador do Windows nao abre. Sem a senha ele nao pode ser recuperado." : "Este arquivo NAO esta protegido por senha.",
     "Guarde em um lugar seguro da empresa e nao envie por e-mail ou aplicativos de mensagem.",
     "",
     "Cada tabela esta em um arquivo .json (uma lista de linhas, exatamente como estao no banco):",
@@ -2013,6 +2014,13 @@
   ].join("\r\n");
 
   async function aoBaixarBackup() {
+    const senha = $("backup-senha").value;
+    const senha2 = $("backup-senha2").value;
+    if (senha || senha2) {
+      if (senha !== senha2) return statusEm("backup-status", "As duas senhas não são iguais.", true);
+      if (senha.length < 12) return statusEm("backup-status", "A senha precisa ter pelo menos 12 caracteres.", true);
+      if (!/^[\x20-\x7e]+$/.test(senha)) return statusEm("backup-status", "Use só letras sem acento, números e símbolos comuns na senha, para o arquivo abrir em qualquer programa.", true);
+    }
     const btn = $("btn-backup");
     btn.disabled = true;
     statusEm("backup-status", "Preparando o backup…");
@@ -2042,12 +2050,21 @@
       }
 
       const quando = new Date().toLocaleString("pt-BR", { timeZone: FUSO });
-      arquivos.unshift({ nome: "LEIAME.txt", dados: enc.encode(LEIAME_BACKUP(quando, resumo)) });
-      baixar(window.Exportar.zip(arquivos), nomeArquivoExport().replace("reincidencias_", "backup_reincidencias_") + ".zip");
+      arquivos.unshift({ nome: "LEIAME.txt", dados: enc.encode(LEIAME_BACKUP(quando, resumo, !!senha)) });
+      let blob;
+      if (senha) {
+        statusEm("backup-status", "Protegendo o arquivo com senha…");
+        blob = await window.Exportar.zipSenha(arquivos, senha, (i, n) => statusEm("backup-status", "Protegendo com senha: arquivo " + (i + 1) + " de " + n + "…"));
+      } else {
+        blob = window.Exportar.zip(arquivos);
+      }
+      baixar(blob, nomeArquivoExport().replace("reincidencias_", "backup_reincidencias_") + (senha ? "_com-senha" : "") + ".zip");
+      $("backup-senha").value = "";
+      $("backup-senha2").value = "";
 
       // Registra que o backup foi feito (o Diagnóstico lembra quando ele ficar velho)
       await chamarFuncao("backup", { acao: "concluir", tabelas: resumo.length, linhas: totalLinhas });
-      statusEm("backup-status", "Backup baixado: " + resumo.length + " tabelas e " + totalLinhas + " linhas. Guarde o arquivo em um lugar seguro.");
+      statusEm("backup-status", "Backup baixado" + (senha ? " (protegido por senha)" : " (SEM senha)") + ": " + resumo.length + " tabelas e " + totalLinhas + " linhas. Guarde o arquivo em um lugar seguro" + (senha ? " e a senha no gerenciador de senhas." : "."));
     } catch (e) {
       if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
       statusEm("backup-status", "Não foi possível falar com a função backup. Ela foi publicada no Supabase?", true);

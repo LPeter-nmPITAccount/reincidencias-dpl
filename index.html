@@ -504,6 +504,17 @@
         <section class="cartao envio" aria-labelledby="diag-backup-titulo">
           <h2 id="diag-backup-titulo">Backup</h2>
           <p class="muted">Baixa um arquivo <strong>.zip</strong> com todas as tabelas do sistema: pessoas, equipes e vínculos, horários, importações, ocorrências, histórico, cards e respostas e o log. Guarde em um lugar seguro da empresa: ele contém <strong>nomes, matrículas e códigos do Telegram</strong>.</p>
+          <div class="editor-grade">
+            <div class="campo">
+              <label for="backup-senha">Senha do arquivo (recomendado)</label>
+              <input id="backup-senha" type="password" autocomplete="new-password" maxlength="100">
+            </div>
+            <div class="campo">
+              <label for="backup-senha2">Repita a senha</label>
+              <input id="backup-senha2" type="password" autocomplete="new-password" maxlength="100">
+            </div>
+          </div>
+          <p class="muted">Com senha, o arquivo é protegido com criptografia <strong>AES-256</strong> e abre no <strong>7-Zip, WinRAR ou WinZip</strong> (o Explorador do Windows não abre). Use pelo menos <strong>12 caracteres</strong>, só letras sem acento, números e símbolos comuns, e guarde a senha no gerenciador de senhas: <strong>sem ela o backup não abre</strong>. Deixe em branco para baixar sem senha.</p>
           <div class="acoes">
             <button id="btn-backup" type="button" class="primario">💾 Baixar backup</button>
           </div>
