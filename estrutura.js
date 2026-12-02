@@ -47,6 +47,7 @@
 
   const COLUNAS_NECESSARIAS = [
     "prefixo", "matricula_superv_campo", "superv_campo", "superv_operacao", "coordenador", "regional", "polo", "base",
+    "tipo_equipe", "processo_equipe",
   ];
 
   // linhasBrutas: lista de objetos { "nome da coluna": valor }
@@ -105,6 +106,8 @@
         regional: maisComum(rs.map((r) => texto(campo(r, "regional")).toUpperCase())),
         polo: maisComum(rs.map((r) => texto(campo(r, "polo")).toUpperCase())),
         base: maisComum(rs.map((r) => texto(campo(r, "base")).toUpperCase())),
+        tipo_equipe: maisComum(rs.map((r) => texto(campo(r, "tipo_equipe")).toUpperCase())),
+        processo_equipe: maisComum(rs.map((r) => texto(campo(r, "processo_equipe")).toUpperCase())),
         fiscal_matricula: mat,
         fiscal_nome: mat ? maisComum(nomesPorMatricula.get(mat) || []) : "",
         supervisor_nome: maisComum(rs.map((r) => nomePessoa(campo(r, "superv_operacao")))),
