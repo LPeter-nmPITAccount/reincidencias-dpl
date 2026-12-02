@@ -1354,7 +1354,7 @@
 
   let eqPagina = 1;
   let eqPassarArmado = null;
-  const eqFiltros = { busca: "", fiscal: "", situacao: "", inativas: false };
+  const eqFiltros = { busca: "", fiscal: "", tipo: "", processo: "", situacao: "", inativas: false };
 
   function pertenceSituacaoEq(e, sit) {
     if (sit === "sem_fiscal") return !e.fiscal;
@@ -1370,6 +1370,10 @@
     return equipesDados.filter((e) => {
       if (!eqFiltros.inativas && e.ativo === false) return false;
       if (eqFiltros.fiscal && !(e.fiscal && e.fiscal.id === eqFiltros.fiscal)) return false;
+      if (eqFiltros.tipo === "__sem__") { if (e.tipo_equipe) return false; }
+      else if (eqFiltros.tipo && e.tipo_equipe !== eqFiltros.tipo) return false;
+      if (eqFiltros.processo === "__sem__") { if (e.processo_equipe) return false; }
+      else if (eqFiltros.processo && e.processo_equipe !== eqFiltros.processo) return false;
       if (q && !normalizar([e.prefixo, e.base, e.polo, e.regional].join(" ")).includes(q)) return false;
       return true;
     });
@@ -1407,6 +1411,17 @@
     for (const p of pessoasDoPapel("fiscal")) sel.appendChild(opcao(p.id, rotuloPessoa(p)));
     sel.value = [...sel.options].some((o) => o.value === eqFiltros.fiscal) ? eqFiltros.fiscal : "";
     eqFiltros.fiscal = sel.value;
+  }
+
+  // Tipo e processo vêm do cadastro (Total Consolidado). Vazio = ainda sem reimportar a estrutura.
+  function montarFiltroCadastroEq(idSelect, campo, chave, rotuloTodos) {
+    const sel = $(idSelect);
+    const nomes = [...new Set(equipesDados.map((e) => e[campo]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    sel.replaceChildren(opcao("", rotuloTodos));
+    for (const n of nomes) sel.appendChild(opcao(n, n));
+    if (equipesDados.some((e) => !e[campo])) sel.appendChild(opcao("__sem__", "Sem cadastro"));
+    sel.value = [...sel.options].some((o) => o.value === eqFiltros[chave]) ? eqFiltros[chave] : "";
+    eqFiltros[chave] = sel.value;
   }
 
   function celulaResponsavel(e, papel) {
@@ -1484,6 +1499,8 @@
     const base = baseEquipes();
     desenharResumoEq(base);
     montarFiltroFiscalEq();
+    montarFiltroCadastroEq("eq-f-tipo", "tipo_equipe", "tipo", "Todos os tipos");
+    montarFiltroCadastroEq("eq-f-processo", "processo_equipe", "processo", "Todos os processos");
     desenharPassarEq();
 
     const lista = base.filter((e) => pertenceSituacaoEq(e, eqFiltros.situacao));
@@ -1501,6 +1518,8 @@
       if (e.ativo === false) tdEq.append(el("span", "tag-inativa", "inativa"));
       const local = [e.base, e.polo].filter(Boolean).join(" / ");
       if (local) tdEq.append(el("span", "eq-base", local));
+      const classe = [e.tipo_equipe, e.processo_equipe].filter(Boolean).join(" · ");
+      if (classe) tdEq.append(el("span", "eq-base", classe));
       tr.appendChild(tdEq);
       for (const papel of PAPEIS_VINCULO) tr.appendChild(celulaResponsavel(e, papel));
       corpo.appendChild(tr);
@@ -2215,9 +2234,11 @@
       esperaEq = setTimeout(() => { eqFiltros.busca = ev.target.value; eqPagina = 1; desenharEquipes(); }, 150);
     });
     $("eq-f-fiscal").addEventListener("change", (ev) => { eqFiltros.fiscal = ev.target.value; eqPagina = 1; desenharEquipes(); });
+    $("eq-f-tipo").addEventListener("change", (ev) => { eqFiltros.tipo = ev.target.value; eqPagina = 1; desenharEquipes(); });
+    $("eq-f-processo").addEventListener("change", (ev) => { eqFiltros.processo = ev.target.value; eqPagina = 1; desenharEquipes(); });
     $("eq-f-inativas").addEventListener("change", (ev) => { eqFiltros.inativas = ev.target.checked; eqPagina = 1; desenharEquipes(); });
     $("btn-eq-limpar").addEventListener("click", () => {
-      eqFiltros.busca = ""; eqFiltros.fiscal = ""; eqFiltros.situacao = ""; eqFiltros.inativas = false;
+      eqFiltros.busca = ""; eqFiltros.fiscal = ""; eqFiltros.tipo = ""; eqFiltros.processo = ""; eqFiltros.situacao = ""; eqFiltros.inativas = false;
       $("eq-f-busca").value = ""; $("eq-f-inativas").checked = false;
       eqPagina = 1;
       desenharEquipes();
