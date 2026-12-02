@@ -243,7 +243,7 @@
       if (filtros.processo === "__sem__") { if (r.processo_equipe) return false; }
       else if (filtros.processo && r.processo_equipe !== filtros.processo) return false;
       if (q) {
-        const alvo = normalizar([r.oe_numero, r.municipio, r.conjunto, r.equipe, r.status_origem].join(" "));
+        const alvo = normalizar([r.oe_numero, r.pdf, r.municipio, r.conjunto, r.equipe, r.status_origem].join(" "));
         if (!alvo.includes(q)) return false;
       }
       return true;
@@ -300,6 +300,7 @@
   // ---------- Ordenação ----------
   const COLUNAS = [
     { chave: "oe_numero", titulo: "OE" },
+    { chave: "pdf", titulo: "PDF" },
     { chave: "municipio", titulo: "Município" },
     { chave: "equipe", titulo: "Equipe" },
     { chave: "tipo_equipe", titulo: "Tipo" },
@@ -425,6 +426,7 @@
     tdOe.append(el("strong", "", txt(r.oe_numero) + (r.oe_sufixo ? " (" + r.oe_sufixo + ")" : "")));
     if (r.ativa === false) tdOe.append(el("span", "tag-inativa", "fora do top"));
     tr.appendChild(tdOe);
+    tr.appendChild(celula(txt(r.pdf)));
 
     // Sem equipe = o Único ainda não despachou ("Aguardando despacho"): o status explica o motivo
     const tdEquipe = el("td");
@@ -550,6 +552,7 @@
   const COLUNAS_EXPORT = [
     { titulo: "OE", valor: (r) => r.oe_numero, largura: 10 },
     { titulo: "Sufixo da OE", valor: (r) => r.oe_sufixo, largura: 12 },
+    { titulo: "PDF (ponto de defeito)", valor: (r) => r.pdf, largura: 18 },
     { titulo: "No top do Único", valor: (r) => (r.ativa === false ? "Não" : "Sim"), largura: 14 },
     { titulo: "Regional", valor: (r) => r.regional, largura: 16 },
     { titulo: "Município", valor: (r) => r.municipio, largura: 22 },
