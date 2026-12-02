@@ -22,7 +22,17 @@
   let sessao = null;          // { access_token, refresh_token, expires_at, user_id }
   let linhas = [];            // linhas da vw_painel_app
   let ordem = { chave: "situacao", direcao: 1 };
-  const filtros = { busca: "", situacao: "", fiscal: "", status: "", inativas: false };
+  const filtros = { busca: "", situacao: "", fiscal: "", status: "", tipo: "", inativas: false };
+
+  // Tipo de equipe = letra depois da sigla da base: PI-THE-C021M -> C (Corte). Mesmo mapa da migração 025.
+  const TIPOS_EQUIPE = {
+    C: "Corte", E: "Emergencial", R: "Religação", D: "Seed Money",
+    L: "Ligação Nova", H: "Moto", N: "GERE - Perdas", F: "Fiscalização",
+  };
+  function tipoDaEquipe(equipe) {
+    const m = /^PI-[A-Z]{3}-([A-Z])[0-9]{3}/.exec(String(equipe || ""));
+    return m ? (TIPOS_EQUIPE[m[1]] || "Outro") : null;
+  }
   let temporizador = null;
 
   // Paginação (a escolha de linhas por página fica lembrada neste navegador)
@@ -192,11 +202,13 @@
     try {
       linhas = await consultar("/rest/v1/vw_painel_app?select=*&order=oe_numero.desc&limit=2000");
       const aviso = $("aviso");
+      for (const r of linhas) r.tipo_nome = tipoDaEquipe(r.equipe);
       aviso.hidden = linhas.length < 2000;
       if (!aviso.hidden) aviso.textContent = "Mostrando só as primeiras 2000 linhas. Use os filtros.";
       $("atualizado").textContent = "Atualizado às " + hora(new Date().toISOString());
       montarFiltroFiscal();
       montarFiltroStatus();
+      montarFiltroTipo();
       desenhar();
     } catch (e) {
       if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
@@ -236,6 +248,8 @@
       if (filtros.fiscal === "__sem__") { if (r.fiscal || !r.equipe) return false; }
       else if (filtros.fiscal && r.fiscal !== filtros.fiscal) return false;
       if (filtros.status && r.status_origem !== filtros.status) return false;
+      if (filtros.tipo === "__sem__") { if (r.tipo_nome) return false; }
+      else if (filtros.tipo && r.tipo_nome !== filtros.tipo) return false;
       if (q) {
         const alvo = normalizar([r.oe_numero, r.municipio, r.conjunto, r.equipe, r.status_origem].join(" "));
         if (!alvo.includes(q)) return false;
@@ -264,6 +278,17 @@
     filtros.status = sel.value;
   }
 
+  function montarFiltroTipo() {
+    const sel = $("f-tipo");
+    const atual = filtros.tipo;
+    const nomes = [...new Set(linhas.map((r) => r.tipo_nome).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    sel.replaceChildren(opcao("", "Todos os tipos"));
+    for (const n of nomes) sel.appendChild(opcao(n, n));
+    if (linhas.some((r) => !r.tipo_nome)) sel.appendChild(opcao("__sem__", "Sem equipe"));
+    sel.value = [...sel.options].some((o) => o.value === atual) ? atual : "";
+    filtros.tipo = sel.value;
+  }
+
   function opcao(valor, rotulo) {
     const o = document.createElement("option");
     o.value = valor;
@@ -282,6 +307,7 @@
     { chave: "oe_numero", titulo: "OE" },
     { chave: "municipio", titulo: "Município" },
     { chave: "equipe", titulo: "Equipe" },
+    { chave: "tipo_nome", titulo: "Tipo" },
     { chave: "status_origem", titulo: "Status no Único" },
     { chave: "fiscal", titulo: "Fiscal" },
     { chave: "r90", titulo: "Reincidências 7d / 30d / 90d" },
@@ -419,7 +445,11 @@
     if (!r.equipe) tdFiscal.append(el("span", "muted", "Aguarda equipe"));
     else tdFiscal.textContent = r.fiscal ? r.fiscal : "Sem fiscal cadastrado";
 
-    tr.append(celula(txt(r.municipio)), tdEquipe, tdStatus, tdFiscal);
+    const tdTipo = el("td");
+    if (r.tipo_nome) tdTipo.textContent = r.tipo_nome;
+    else tdTipo.append(el("span", "muted", "-"));
+
+    tr.append(celula(txt(r.municipio)), tdEquipe, tdTipo, tdStatus, tdFiscal);
     const tdReinc = el("td");
     const chips = el("div", "chips");
     for (const [rot, val, prazo] of [["7d", r.r07, "7 dias"], ["30d", r.r30, "30 dias"], ["90d", r.r90, "90 dias"]]) {
@@ -526,6 +556,7 @@
     { titulo: "Município", valor: (r) => r.municipio, largura: 22 },
     { titulo: "Conjunto", valor: (r) => r.conjunto, largura: 22 },
     { titulo: "Equipe", valor: (r) => r.equipe, largura: 16 },
+    { titulo: "Tipo de equipe", valor: (r) => r.tipo_nome, largura: 16 },
     { titulo: "Status no Único", valor: (r) => r.status_origem, largura: 20 },
     { titulo: "Estado no Único", valor: (r) => r.estado, largura: 20 },
     { titulo: "Fiscal", valor: (r) => r.fiscal, largura: 26 },
@@ -2246,6 +2277,7 @@
     $("f-situacao").addEventListener("change", (ev) => { pagina = 1; filtros.situacao = ev.target.value; desenhar(); });
     $("f-fiscal").addEventListener("change", (ev) => { pagina = 1; filtros.fiscal = ev.target.value; desenhar(); });
     $("f-status").addEventListener("change", (ev) => { pagina = 1; filtros.status = ev.target.value; desenhar(); });
+    $("f-tipo").addEventListener("change", (ev) => { pagina = 1; filtros.tipo = ev.target.value; desenhar(); });
     $("f-inativas").addEventListener("change", (ev) => { pagina = 1; filtros.inativas = ev.target.checked; desenhar(); });
     $("f-por-pagina").addEventListener("change", (ev) => {
       const n = Number(ev.target.value);
@@ -2256,8 +2288,8 @@
     });
     $("btn-limpar").addEventListener("click", () => {
       pagina = 1;
-      filtros.busca = ""; filtros.situacao = ""; filtros.fiscal = ""; filtros.status = ""; filtros.inativas = false;
-      $("f-busca").value = ""; $("f-situacao").value = ""; $("f-fiscal").value = ""; $("f-status").value = ""; $("f-inativas").checked = false;
+      filtros.busca = ""; filtros.situacao = ""; filtros.fiscal = ""; filtros.status = ""; filtros.tipo = ""; filtros.inativas = false;
+      $("f-busca").value = ""; $("f-situacao").value = ""; $("f-fiscal").value = ""; $("f-status").value = ""; $("f-tipo").value = ""; $("f-inativas").checked = false;
       desenhar();
     });
   }
