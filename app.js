@@ -662,6 +662,8 @@
     $("envio-previa").hidden = true;
     $("envio-semfiscal").hidden = true;
     $("envio-semfiscal-lista").textContent = "";
+    $("envio-ignoradas").hidden = true;
+    $("envio-ignoradas-texto").textContent = "";
     podeConfirmar = false;
     $("btn-confirmar").disabled = true;
   }
@@ -768,6 +770,23 @@
       itemPrevia("Reincidentes sem equipe", d.reincidentes_sem_equipe)
     );
     dl.hidden = false;
+
+    // Por que linhas foram ignoradas (só mostra quando há algo a explicar)
+    const partes = [];
+    if (d.rejeitadas > 0) {
+      const ex = Array.isArray(d.rejeitadas_exemplos) ? d.rejeitadas_exemplos : [];
+      let t = d.rejeitadas + (d.rejeitadas === 1 ? " linha ignorada" : " linhas ignoradas") +
+        ": a coluna OE não tem um número de ocorrência válido (linha em branco, total ou rodapé do export).";
+      if (d.rejeitadas_oe_vazia > 0) t += " Com OE vazia: " + d.rejeitadas_oe_vazia + ".";
+      if (ex.length > 0) t += " Valores encontrados: " + ex.map((x) => "“" + x + "”").join(", ") + ".";
+      partes.push(t);
+    }
+    if (d.repetidas > 0) {
+      partes.push(d.repetidas + (d.repetidas === 1 ? " OE aparece repetida" : " OEs aparecem repetidas") +
+        " no arquivo; vale a última linha de cada uma.");
+    }
+    $("envio-ignoradas").hidden = partes.length === 0;
+    $("envio-ignoradas-texto").textContent = partes.join(" ");
 
     const semFiscal = Array.isArray(d.equipes_reincidentes_sem_fiscal) ? d.equipes_reincidentes_sem_fiscal : [];
     $("envio-semfiscal").hidden = semFiscal.length === 0;
