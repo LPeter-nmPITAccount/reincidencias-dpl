@@ -469,3 +469,4 @@ input[type="text"], input[type="time"] { background: var(--card); border: 1px so
 .dlg-foto.grande { grid-column: 1 / -1; }
 .dlg-foto.grande img { height: auto; max-height: 70vh; object-fit: contain; cursor: zoom-out; }
 .dlg-foto figcaption { padding: 6px 10px; font-size: .82rem; color: var(--muted); overflow-wrap: anywhere; }
+.link-evidencia { margin-top: 4px; min-height: 28px; padding: 2px 8px; font-size: .78rem; }

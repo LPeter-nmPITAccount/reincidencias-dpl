@@ -432,6 +432,13 @@
     const tdOe = el("td");
     tdOe.append(el("strong", "", txt(r.oe_numero) + (r.oe_sufixo ? " (" + r.oe_sufixo + ")" : "")));
     if (r.ativa === false) tdOe.append(el("span", "tag-inativa", "fora do top"));
+    if (podeRespostas && (r.situacao === "resolvido" || r.situacao === "com_pendencia" || r.situacao === "improcedente")) {
+      const ev = el("button", "secundario link-evidencia", "📷 Evidências");
+      ev.type = "button";
+      ev.setAttribute("aria-label", "Ver as evidências da OE " + r.oe_numero);
+      ev.addEventListener("click", () => irParaResposta(r.oe_numero));
+      tdOe.append(el("br"), ev);
+    }
     tr.appendChild(tdOe);
     tr.appendChild(celula(txt(r.pdf)));
 
@@ -1059,9 +1066,20 @@
   let resPorPagina = 20;
   let resPedido = 0;   // descarta respostas atrasadas quando o usuário muda o filtro rápido
 
+  let resAbrirOe = null;   // OE a abrir sozinha quando a lista carregar (vindo do Acompanhamento)
+
+  function irParaResposta(oe) {
+    resFiltros.busca = String(oe); resFiltros.dias = "365"; resFiltros.status = ""; resFiltros.evidencia = ""; resFiltros.pagina = 1;
+    $("res-f-busca").value = resFiltros.busca; $("res-f-dias").value = "365";
+    $("res-f-status").value = ""; $("res-f-evidencia").value = "";
+    resAbrirOe = Number(oe);
+    irParaVista("respostas");
+  }
+
   function limparRespostas() {
     resFiltros.busca = ""; resFiltros.dias = "30"; resFiltros.status = ""; resFiltros.evidencia = ""; resFiltros.pagina = 1;
     resTotal = 0;
+    resAbrirOe = null;
     const corpo = $("res-corpo");
     if (corpo) corpo.replaceChildren();
     const d = $("res-dialogo");
@@ -1144,6 +1162,11 @@
       desenharRespostas(dados.linhas || []);
       desenharPaginacaoRespostas();
       st.textContent = resTotal === 0 ? "Nenhuma resposta neste filtro." : "";
+      if (resAbrirOe !== null) {
+        const alvo = (dados.linhas || []).find((l) => Number(l.oe_numero) === resAbrirOe);   // a mais recente da OE
+        resAbrirOe = null;
+        if (alvo) abrirResposta(alvo);
+      }
     } catch (e) {
       if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
       st.textContent = "Não foi possível carregar as respostas.";
