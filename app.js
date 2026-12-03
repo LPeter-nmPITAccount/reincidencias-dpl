@@ -307,7 +307,7 @@
   // ---------- Ordenação ----------
   const COLUNAS = [
     { chave: "oe_numero", titulo: "OE" },
-    { chave: "pdf", titulo: "PDF" },
+    { chave: "pdf", titulo: "Equipamento" },
     { chave: "municipio", titulo: "Município" },
     { chave: "equipe", titulo: "Equipe" },
     { chave: "tipo_equipe", titulo: "Tipo" },
@@ -566,7 +566,7 @@
   const COLUNAS_EXPORT = [
     { titulo: "OE", valor: (r) => r.oe_numero, largura: 10 },
     { titulo: "Sufixo da OE", valor: (r) => r.oe_sufixo, largura: 12 },
-    { titulo: "PDF (ponto de defeito)", valor: (r) => r.pdf, largura: 18 },
+    { titulo: "Equipamento", valor: (r) => r.pdf, largura: 18 },
     { titulo: "Ativa no Único", valor: (r) => (r.ativa === false ? "Não" : "Sim"), largura: 14 },
     { titulo: "Regional", valor: (r) => r.regional, largura: 16 },
     { titulo: "Município", valor: (r) => r.municipio, largura: 22 },
@@ -1240,7 +1240,7 @@
     const dados = $("res-dlg-dados");
     dados.replaceChildren();
     const itens = [
-      ["PDF", txt(r.pdf)], ["Equipe", txt(r.equipe)], ["Município", txt(r.municipio)],
+      ["Equipamento", txt(r.pdf)], ["Equipe", txt(r.equipe)], ["Município", txt(r.municipio)],
       ["Resposta", SITUACOES[r.status] ? SITUACOES[r.status].rotulo : r.status],
       ["Respondido por", txt(r.respondido_por_nome)], ["Quando", dataCompleta(r.respondido_em)],
     ];
