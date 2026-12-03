@@ -453,3 +453,19 @@ input[type="text"], input[type="time"] { background: var(--card); border: 1px so
 }
 .lateral-fundo[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .lateral { transition: none !important; } }
+
+/* ---------- Respostas e evidências ---------- */
+.tabela-respostas { min-width: 900px; }
+.ev-sem { color: var(--b-sem-resposta-fg); font-weight: 600; }
+.ev-ok { color: var(--b-resolvido-fg); font-weight: 600; }
+.dialogo-resposta { width: min(920px, 94vw); max-height: 92vh; padding: 18px 20px; border: 1px solid var(--linha); border-radius: 14px; background: var(--card); color: var(--texto, inherit); }
+.dialogo-resposta::backdrop { background: rgba(0, 0, 0, .55); }
+.dlg-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.dlg-topo h2 { margin: 0; font-size: 1.15rem; }
+.dlg-motivo { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--linha); border-left: 4px solid var(--b-pendencia-fg); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dlg-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
+.dlg-foto { margin: 0; border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; background: var(--bg); }
+.dlg-foto img { display: block; width: 100%; height: 200px; object-fit: cover; cursor: zoom-in; }
+.dlg-foto.grande { grid-column: 1 / -1; }
+.dlg-foto.grande img { height: auto; max-height: 70vh; object-fit: contain; cursor: zoom-out; }
+.dlg-foto figcaption { padding: 6px 10px; font-size: .82rem; color: var(--muted); overflow-wrap: anywhere; }

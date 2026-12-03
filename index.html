@@ -75,6 +75,7 @@
             <button type="button" class="grupo-titulo" id="grupo-operacao" aria-expanded="true" aria-controls="lista-operacao"><span>Operação</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
             <ul id="lista-operacao">
               <li><button type="button" data-vista="acompanhamento" data-busca="ocorrencias reincidencias painel situacao exportar excel csv" aria-current="page" title="Acompanhamento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Acompanhamento</span></button></li>
+              <li><button type="button" data-vista="respostas" data-busca="evidencias fotos respostas motivo pendencia resolvido improcedente comprovante" title="Respostas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Respostas</span></button></li>
             </ul>
           </div>
           <div class="grupo" data-grupo="admin">
@@ -171,6 +172,88 @@
         </div>
         <div id="pag-botoes" class="pag-botoes"></div>
       </nav>
+      </div>
+
+      <div id="vista-respostas" hidden>
+        <div class="titulo-linha">
+          <h1 tabindex="-1">Respostas e evidências</h1>
+          <div class="atualiza">
+            <button id="btn-res-atualizar" type="button" class="secundario">🔄 Atualizar</button>
+          </div>
+        </div>
+        <p id="res-subtitulo" class="muted subtitulo">Respostas dadas pelos fiscais no Telegram, com as fotos (Resolvido e Improcedente) ou o motivo (Com pendência). As fotos ficam guardadas por 180 dias.</p>
+
+        <section class="filtros" aria-label="Filtros de respostas">
+          <div class="campo">
+            <label for="res-f-busca">Buscar (OE, PDF, equipe)</label>
+            <input id="res-f-busca" type="search" autocomplete="off">
+          </div>
+          <div class="campo">
+            <label for="res-f-dias">Período</label>
+            <select id="res-f-dias">
+              <option value="7">Últimos 7 dias</option>
+              <option value="30" selected>Últimos 30 dias</option>
+              <option value="90">Últimos 90 dias</option>
+              <option value="180">Últimos 180 dias</option>
+              <option value="365">Último ano</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="res-f-status">Resposta</label>
+            <select id="res-f-status">
+              <option value="">Todas</option>
+              <option value="resolvido">Resolvido</option>
+              <option value="com_pendencia">Com pendência</option>
+              <option value="improcedente">Improcedente</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="res-f-evidencia">Evidência</label>
+            <select id="res-f-evidencia">
+              <option value="">Todas</option>
+              <option value="com">Com evidência</option>
+              <option value="sem">Sem evidência</option>
+            </select>
+          </div>
+          <button id="btn-res-limpar" type="button" class="secundario">🧹 Limpar filtros</button>
+        </section>
+
+        <p id="res-status" class="envio-status" role="status" aria-live="polite"></p>
+        <div class="tabela-wrap">
+          <table id="res-tabela" class="tabela-respostas">
+            <thead>
+              <tr>
+                <th scope="col">OE</th>
+                <th scope="col">PDF</th>
+                <th scope="col">Equipe</th>
+                <th scope="col">Resposta</th>
+                <th scope="col">Respondido por</th>
+                <th scope="col">Quando</th>
+                <th scope="col">Evidência</th>
+                <th scope="col"><span class="so-leitor">Ações</span></th>
+              </tr>
+            </thead>
+            <tbody id="res-corpo"></tbody>
+          </table>
+        </div>
+        <nav id="res-paginacao" class="paginacao" aria-label="Páginas de respostas" hidden>
+          <span id="res-pag-texto" class="muted"></span>
+          <div class="pag-botoes">
+            <button id="res-pag-ant" type="button" class="secundario pag-btn">‹ Anterior</button>
+            <button id="res-pag-prox" type="button" class="secundario pag-btn">Próxima ›</button>
+          </div>
+        </nav>
+
+        <dialog id="res-dialogo" class="dialogo-resposta" aria-labelledby="res-dlg-titulo">
+          <div class="dlg-topo">
+            <h2 id="res-dlg-titulo">Resposta</h2>
+            <button id="res-dlg-fechar" type="button" class="secundario" aria-label="Fechar">✕ Fechar</button>
+          </div>
+          <dl id="res-dlg-dados" class="previa"></dl>
+          <p id="res-dlg-status" class="envio-status" role="status" aria-live="polite"></p>
+          <div id="res-dlg-motivo" class="dlg-motivo" hidden></div>
+          <div id="res-dlg-fotos" class="dlg-fotos"></div>
+        </dialog>
       </div>
 
       <div id="vista-pessoas" hidden>
