@@ -474,5 +474,5 @@ input[type="text"], input[type="time"] { background: var(--card); border: 1px so
 /* Prévia da importação: linhas ignoradas */
 .tabela-rolagem { max-width: 100%; overflow-x: auto; margin: 8px 0; }
 .tabela-previa { border-collapse: collapse; font-size: .82rem; }
-.tabela-previa th, .tabela-previa td { padding: 4px 10px; border-bottom: 1px solid var(--borda, rgba(128,128,128,.3)); text-align: left; white-space: nowrap; }
+.tabela-previa th, .tabela-previa td { padding: 4px 10px; border-bottom: 1px solid var(--linha); text-align: left; white-space: nowrap; }
 .tabela-previa th { font-weight: 600; }
