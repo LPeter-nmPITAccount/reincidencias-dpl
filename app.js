@@ -664,6 +664,8 @@
     $("envio-semfiscal-lista").textContent = "";
     $("envio-ignoradas").hidden = true;
     $("envio-ignoradas-texto").textContent = "";
+    $("envio-ignoradas-tabela").replaceChildren();
+    $("envio-ignoradas-nota").textContent = "";
     podeConfirmar = false;
     $("btn-confirmar").disabled = true;
   }
@@ -787,6 +789,32 @@
     }
     $("envio-ignoradas").hidden = partes.length === 0;
     $("envio-ignoradas-texto").textContent = partes.join(" ");
+
+    // As linhas ignoradas, inteiras, para o administrador decidir se segue ou corrige o arquivo
+    const tab = $("envio-ignoradas-tabela");
+    tab.replaceChildren();
+    const lin = Array.isArray(d.rejeitadas_linhas) ? d.rejeitadas_linhas : [];
+    if (lin.length > 0) {
+      const cols = [];
+      for (const l of lin) for (const c of Object.keys(l)) if (!cols.includes(c)) cols.push(c);
+      const t = el("table", "tabela-previa");
+      const cab = el("tr");
+      for (const c of cols) cab.append(el("th", "", c));
+      t.append(cab);
+      for (const l of lin) {
+        const tr = el("tr");
+        for (const c of cols) tr.append(el("td", "", l[c] === undefined || l[c] === "" ? "(vazio)" : l[c]));
+        t.append(tr);
+      }
+      tab.append(t);
+    }
+    const rep = Array.isArray(d.repetidas_oes) && d.repetidas_oes.length > 0
+      ? " OEs repetidas: " + d.repetidas_oes.join(", ") + (d.repetidas > d.repetidas_oes.length ? " e outras." : ".")
+      : "";
+    $("envio-ignoradas-nota").textContent = d.rejeitadas > 0
+      ? "Linhas sem número de OE não podem ser gravadas (a OE identifica a ocorrência). Se alguma delas deveria entrar, corrija o arquivo e envie de novo; se pode ficar de fora, confirme a importação." +
+        (d.rejeitadas > lin.length ? " Mostrando as " + lin.length + " primeiras de " + d.rejeitadas + "." : "") + rep
+      : rep.trim();
 
     const semFiscal = Array.isArray(d.equipes_reincidentes_sem_fiscal) ? d.equipes_reincidentes_sem_fiscal : [];
     $("envio-semfiscal").hidden = semFiscal.length === 0;
