@@ -431,7 +431,7 @@
 
     const tdOe = el("td");
     tdOe.append(el("strong", "", txt(r.oe_numero) + (r.oe_sufixo ? " (" + r.oe_sufixo + ")" : "")));
-    if (r.ativa === false) tdOe.append(el("span", "tag-inativa", "fora do top"));
+    if (r.ativa === false) tdOe.append(el("span", "tag-inativa", "encerrada no Único"));
     if (podeRespostas && (r.situacao === "resolvido" || r.situacao === "com_pendencia" || r.situacao === "improcedente")) {
       const ev = el("button", "secundario link-evidencia", "📷 Evidências");
       ev.type = "button";
@@ -567,7 +567,7 @@
     { titulo: "OE", valor: (r) => r.oe_numero, largura: 10 },
     { titulo: "Sufixo da OE", valor: (r) => r.oe_sufixo, largura: 12 },
     { titulo: "PDF (ponto de defeito)", valor: (r) => r.pdf, largura: 18 },
-    { titulo: "No top do Único", valor: (r) => (r.ativa === false ? "Não" : "Sim"), largura: 14 },
+    { titulo: "Ativa no Único", valor: (r) => (r.ativa === false ? "Não" : "Sim"), largura: 14 },
     { titulo: "Regional", valor: (r) => r.regional, largura: 16 },
     { titulo: "Município", valor: (r) => r.municipio, largura: 22 },
     { titulo: "Conjunto", valor: (r) => r.conjunto, largura: 22 },
@@ -788,7 +788,7 @@
     $("arquivo").value = "";
     statusEnvio(
       "Importação concluída: " + d.total_linhas + " ocorrências (" + d.novas + " novas, " + d.atualizadas +
-      " atualizadas), " + d.total_reincidentes + " reincidentes e " + d.inativadas + " que saíram do top."
+      " atualizadas), " + d.total_reincidentes + " reincidentes e " + d.inativadas + " encerradas no Único (não vieram no arquivo)."
     );
     carregarImportacoes();
     await atualizar();
