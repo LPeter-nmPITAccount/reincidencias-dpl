@@ -153,11 +153,19 @@
       <p id="aviso" class="aviso" role="status" hidden></p>
 
       <div class="tabela-wrap">
-        <table id="tabela">
+        <table id="tabela" class="tabela-compacta">
           <thead><tr id="cabecalho"></tr></thead>
           <tbody id="corpo"></tbody>
         </table>
       </div>
+      <dialog id="det-dialogo" class="dialogo-resposta" aria-labelledby="det-dlg-titulo">
+        <div class="dlg-topo">
+          <h2 id="det-dlg-titulo">Detalhes</h2>
+          <button id="det-dlg-fechar" type="button" class="secundario" aria-label="Fechar">✕ Fechar</button>
+        </div>
+        <dl id="det-dlg-dados" class="previa"></dl>
+        <div class="acoes"><button id="det-dlg-evidencias" type="button" class="secundario" hidden>📷 Ver evidências</button></div>
+      </dialog>
       <p id="vazio" class="vazio" hidden>Nenhuma ocorrência com esses filtros. Clique em “Limpar filtros” para ver todas.</p>
 
       <nav id="paginacao" class="paginacao" aria-label="Paginação da tabela" hidden>

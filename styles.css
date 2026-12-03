@@ -476,3 +476,10 @@ input[type="text"], input[type="time"] { background: var(--card); border: 1px so
 .tabela-previa { border-collapse: collapse; font-size: .82rem; }
 .tabela-previa th, .tabela-previa td { padding: 4px 10px; border-bottom: 1px solid var(--linha); text-align: left; white-space: nowrap; }
 .tabela-previa th { font-weight: 600; }
+
+/* Tabela do Acompanhamento: sem quebra de linha; o resto vai para a janela "Detalhes" */
+.tabela-compacta { min-width: 0; }
+.tabela-compacta td, .tabela-compacta th { white-space: nowrap; vertical-align: middle; }
+.tabela-compacta tbody tr.clicavel { cursor: pointer; }
+.tabela-compacta td.acoes-linha { text-align: right; }
+.tabela-compacta td.acoes-linha .link-evidencia { margin: 0 0 0 6px; }

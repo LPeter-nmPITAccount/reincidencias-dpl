@@ -305,21 +305,17 @@
   }
 
   // ---------- Ordenação ----------
+  // Colunas da tabela principal. Município, tipo, processo, clientes, último envio e envios ficam no "Detalhes"
+  // (continuam nos filtros e nas exportações).
   const COLUNAS = [
     { chave: "oe_numero", titulo: "OE" },
     { chave: "pdf", titulo: "Equipamento" },
-    { chave: "municipio", titulo: "Município" },
     { chave: "equipe", titulo: "Equipe" },
-    { chave: "tipo_equipe", titulo: "Tipo" },
-    { chave: "processo_equipe", titulo: "Processo" },
     { chave: "status_origem", titulo: "Status no Único" },
     { chave: "fiscal", titulo: "Fiscal" },
     { chave: "r90", titulo: "Reincidências 7d / 30d / 90d" },
-    { chave: "clts", titulo: "Clientes", num: true },
     { chave: "situacao", titulo: "Situação" },
-    { chave: "ultimo_envio", titulo: "Último envio" },
     { chave: "respondido_em", titulo: "Resposta" },
-    { chave: "qtd_envios", titulo: "Envios", num: true },
   ];
 
   function valorOrdenacao(r, chave) {
@@ -422,23 +418,21 @@
       th.appendChild(b);
       tr.appendChild(th);
     }
+    const thAcoes = el("th");
+    thAcoes.scope = "col";
+    thAcoes.append(el("span", "so-leitor", "Ações"));
+    tr.appendChild(thAcoes);
   }
 
   function celula(texto, classe) { return el("td", classe || "", texto); }
 
   function desenharLinha(r) {
-    const tr = el("tr", "l-" + (SITUACOES[r.situacao] ? r.situacao : "sem_notificacao") + (r.ativa === false ? " inativa" : ""));
+    const respondida = r.situacao === "resolvido" || r.situacao === "com_pendencia" || r.situacao === "improcedente";
+    const tr = el("tr", "clicavel l-" + (SITUACOES[r.situacao] ? r.situacao : "sem_notificacao") + (r.ativa === false ? " inativa" : ""));
 
     const tdOe = el("td");
     tdOe.append(el("strong", "", txt(r.oe_numero) + (r.oe_sufixo ? " (" + r.oe_sufixo + ")" : "")));
     if (r.ativa === false) tdOe.append(el("span", "tag-inativa", "encerrada no Único"));
-    if (podeRespostas && (r.situacao === "resolvido" || r.situacao === "com_pendencia" || r.situacao === "improcedente")) {
-      const ev = el("button", "secundario link-evidencia", "📷 Evidências");
-      ev.type = "button";
-      ev.setAttribute("aria-label", "Ver as evidências da OE " + r.oe_numero);
-      ev.addEventListener("click", () => irParaResposta(r.oe_numero));
-      tdOe.append(el("br"), ev);
-    }
     tr.appendChild(tdOe);
     tr.appendChild(celula(txt(r.pdf)));
 
@@ -457,14 +451,46 @@
     if (!r.equipe) tdFiscal.append(el("span", "muted", "Aguarda equipe"));
     else tdFiscal.textContent = r.fiscal ? r.fiscal : "Sem fiscal cadastrado";
 
-    const tdTipo = el("td");
-    if (r.tipo_equipe) tdTipo.textContent = r.tipo_equipe;
-    else tdTipo.append(el("span", "muted", "-"));
-    const tdProc = el("td");
-    if (r.processo_equipe) tdProc.textContent = r.processo_equipe;
-    else tdProc.append(el("span", "muted", "-"));
+    tr.append(tdEquipe, tdStatus, tdFiscal);
+    tr.appendChild(tdReincidencias(r));
 
-    tr.append(celula(txt(r.municipio)), tdEquipe, tdTipo, tdProc, tdStatus, tdFiscal);
+    const tdSit = el("td");
+    const info = SITUACOES[r.situacao] || { rotulo: r.situacao };
+    tdSit.appendChild(el("span", "selo s-" + (SITUACOES[r.situacao] ? r.situacao : "sem_notificacao"), info.rotulo));
+    if (r.ultimo_motivo && !respondida) {
+      tdSit.append(el("div", "muted", ROTULO_MOTIVO[r.ultimo_motivo] || r.ultimo_motivo));
+    }
+    tr.appendChild(tdSit);
+
+    const tdResp = celula(r.respondido_em ? dataHora(r.respondido_em) : "-");
+    if (r.respondido_em && r.respondido_por_nome) tdResp.title = "Respondido por " + r.respondido_por_nome;
+    tr.appendChild(tdResp);
+
+    // Ações: Detalhes (também abre ao clicar na linha) e Evidências
+    const tdAc = el("td", "acoes-linha");
+    const det = el("button", "secundario link-evidencia", "Detalhes");
+    det.type = "button";
+    det.setAttribute("aria-label", "Ver os detalhes da OE " + r.oe_numero);
+    det.addEventListener("click", () => abrirDetalhes(r));
+    tdAc.append(det);
+    if (podeRespostas && respondida) {
+      const ev = el("button", "secundario link-evidencia", "📷 Evidências");
+      ev.type = "button";
+      ev.setAttribute("aria-label", "Ver as evidências da OE " + r.oe_numero);
+      ev.addEventListener("click", () => irParaResposta(r.oe_numero));
+      tdAc.append(ev);
+    }
+    tr.appendChild(tdAc);
+
+    tr.addEventListener("click", (ev) => {
+      if (ev.target.closest("button, a")) return;
+      if (window.getSelection && String(window.getSelection())) return;   // quem está selecionando texto para copiar não abre a janela
+      abrirDetalhes(r);
+    });
+    return tr;
+  }
+
+  function tdReincidencias(r) {
     const tdReinc = el("td");
     const chips = el("div", "chips");
     for (const [rot, val, prazo] of [["7d", r.r07, "7 dias"], ["30d", r.r30, "30 dias"], ["90d", r.r90, "90 dias"]]) {
@@ -473,21 +499,38 @@
       chips.appendChild(chip);
     }
     tdReinc.appendChild(chips);
-    tr.appendChild(tdReinc);
-    tr.appendChild(celula(txt(r.clts), "num"));
+    return tdReinc;
+  }
 
-    const tdSit = el("td");
-    const info = SITUACOES[r.situacao] || { rotulo: r.situacao };
-    tdSit.appendChild(el("span", "selo s-" + (SITUACOES[r.situacao] ? r.situacao : "sem_notificacao"), info.rotulo));
-    if (r.ultimo_motivo && r.situacao !== "resolvido" && r.situacao !== "improcedente" && r.situacao !== "com_pendencia") {
-      tdSit.append(el("div", "muted", ROTULO_MOTIVO[r.ultimo_motivo] || r.ultimo_motivo));
+  // Janela com tudo da OE (o que saiu da tabela principal para ela ficar enxuta)
+  function abrirDetalhes(r) {
+    const dlg = $("det-dialogo");
+    $("det-dlg-titulo").textContent = "OE " + txt(r.oe_numero) + (r.oe_sufixo ? " (" + r.oe_sufixo + ")" : "");
+    const dados = $("det-dlg-dados");
+    dados.replaceChildren();
+    const info = SITUACOES[r.situacao] || { rotulo: txt(r.situacao) };
+    const itens = [
+      ["Equipamento", txt(r.pdf)], ["Equipe", r.equipe ? r.equipe : "Sem equipe"], ["Município", txt(r.municipio)],
+      ["Tipo", txt(r.tipo_equipe)], ["Processo", txt(r.processo_equipe)], ["Status no Único", txt(r.status_origem)],
+      ["Fiscal", !r.equipe ? "Aguarda equipe" : (r.fiscal ? r.fiscal : "Sem fiscal cadastrado")],
+      ["Clientes", txt(r.clts)],
+      ["Reincidências", "7d " + (r.r07 || 0) + " · 30d " + (r.r30 || 0) + " · 90d " + (r.r90 || 0)],
+      ["Situação", info.rotulo],
+      ["Último envio", r.ultimo_envio ? dataCompleta(r.ultimo_envio) : "-"], ["Envios", String(r.qtd_envios || 0)],
+      ["Respondido em", r.respondido_em ? dataCompleta(r.respondido_em) : "-"],
+      ["Respondido por", txt(r.respondido_por_nome)],
+    ];
+    if (r.ativa === false) itens.push(["Observação", "Encerrada no Único (não veio no último arquivo)"]);
+    for (const [t, v] of itens) {
+      const d = el("div");
+      d.append(el("dt", "", t), el("dd", "", v));
+      dados.appendChild(d);
     }
-    tr.appendChild(tdSit);
-
-    tr.appendChild(celula(dataHora(r.ultimo_envio)));
-    tr.appendChild(celula(r.respondido_em ? dataHora(r.respondido_em) + (r.respondido_por_nome ? " · " + r.respondido_por_nome : "") : "-"));
-    tr.appendChild(celula(String(r.qtd_envios || 0), "num"));
-    return tr;
+    const bt = $("det-dlg-evidencias");
+    const respondida = r.situacao === "resolvido" || r.situacao === "com_pendencia" || r.situacao === "improcedente";
+    bt.hidden = !(podeRespostas && respondida);
+    bt.onclick = () => { dlg.close(); irParaResposta(r.oe_numero); };
+    if (!dlg.open) dlg.showModal();
   }
 
   function desenhar() {
@@ -2549,6 +2592,7 @@
     $("btn-confirmar-est").addEventListener("click", () => enviarEstrutura(true));
     $("btn-csv").addEventListener("click", () => exportar("csv"));
     $("btn-xlsx").addEventListener("click", () => exportar("xlsx"));
+    $("det-dlg-fechar").addEventListener("click", () => $("det-dialogo").close());
     $("btn-fechar-envio").addEventListener("click", fecharEnvio);
     $("arquivo").addEventListener("change", aoEscolherArquivo);
     $("btn-confirmar").addEventListener("click", () => enviar(true));
