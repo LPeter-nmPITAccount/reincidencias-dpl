@@ -27,6 +27,7 @@ Esta página é a **vitrine e o painel de controle** desse fluxo:
 | **Acompanhamento** | `#/acompanhamento` | Todos com acesso ao painel | Situação de cada ocorrência, filtros, exportação |
 | **Pessoas** | `#/pessoas` | Administrador | Fiscais, supervisores, coordenadores e gerentes; código do Telegram e login na página de cada um |
 | **Equipes** | `#/equipes` | Administrador | Quem cuida de cada equipe; passar equipes de uma pessoa para outra |
+| **Configurações** | `#/configuracoes` | Administrador | Regras do bot (janelas até escalonar, prazos de alteração e de evidência, retenção das fotos), aviso de pendências do fim do dia e a lista de motivos prontos da pendência |
 | **Horários** | `#/horarios` | Administrador | Janelas de envio (horário, dias da semana, ativa), próximo envio, últimos envios e o **alerta diário** no Telegram |
 | **Diagnóstico** | `#/diagnostico` | Administrador | Descobrir por que algo não envia, não chega ao Power BI ou não atualiza; **baixar o backup** (com senha opcional, AES-256) |
 | **Importações** | `#/importacoes` | Administrador | Enviar o export do Único e o Total Consolidado; últimas importações |
@@ -110,6 +111,7 @@ flowchart LR
     │   ├── respostas.js
     │   ├── pessoas.js
     │   ├── equipes.js
+    │   ├── configuracoes.js
     │   ├── horarios.js
     │   └── diagnostico.js
     └── app.js            Início: tema e partida (carrega por último)

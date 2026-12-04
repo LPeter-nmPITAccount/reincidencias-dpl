@@ -91,6 +91,11 @@ function ligarEventos() {
   $("hor-editor").addEventListener("submit", aoSalvarJanela);
   $("alerta-form").addEventListener("submit", aoSalvarAlerta);
   $("btn-alerta-agora").addEventListener("click", aoEnviarAlertaAgora);
+  $("btn-cfg-recarregar").addEventListener("click", carregarConfig);
+  $("cfg-form").addEventListener("submit", aoSalvarConfig);
+  $("btn-cfg-motivo-novo").addEventListener("click", () => abrirEditorMotivo(null));
+  $("btn-cfg-motivo-cancelar").addEventListener("click", fecharEditorMotivo);
+  $("cfg-motivo-form").addEventListener("submit", aoSalvarMotivo);
   $("btn-diag-rodar").addEventListener("click", rodarDiagnostico);
   $("diag-oe-form").addEventListener("submit", aoInvestigarOE);
   $("btn-diag-msg").addEventListener("click", aoTestarMensagem);

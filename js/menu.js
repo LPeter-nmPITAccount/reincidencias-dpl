@@ -2,9 +2,9 @@
 // Faz parte da página: os arquivos compartilham as mesmas funções e variáveis (veja a ordem no index.html).
 "use strict";
 
-const VISTAS = ["acompanhamento", "respostas", "pessoas", "equipes", "horarios", "diagnostico", "importacoes"];
+const VISTAS = ["acompanhamento", "respostas", "pessoas", "equipes", "horarios", "configuracoes", "diagnostico", "importacoes"];
 
-const ROTULO_VISTA = { acompanhamento: "Acompanhamento", respostas: "Respostas", pessoas: "Pessoas", equipes: "Equipes", horarios: "Horários de envio", diagnostico: "Diagnóstico", importacoes: "Importações" };
+const ROTULO_VISTA = { acompanhamento: "Acompanhamento", respostas: "Respostas", pessoas: "Pessoas", equipes: "Equipes", horarios: "Horários de envio", configuracoes: "Configurações", diagnostico: "Diagnóstico", importacoes: "Importações" };
 
 // A tela vem do endereço (#/pessoas, #/equipes...): F5, "voltar" e links funcionam
 function rotaAtual() {
@@ -126,6 +126,7 @@ function mostrarVista(nome, focar) {
   if (nome === "pessoas" || nome === "equipes") carregarPessoas();
   if (nome === "respostas") carregarRespostas();
   if (nome === "horarios") carregarJanelas();
+  if (nome === "configuracoes") carregarConfig();
   if (nome === "diagnostico") { carregarPessoas(); rodarDiagnostico(); }
   if (nome === "importacoes") carregarImportacoes();
   if (focar) {

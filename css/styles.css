@@ -483,3 +483,9 @@ input[type="text"], input[type="time"] { background: var(--card); border: 1px so
 .tabela-compacta tbody tr.clicavel { cursor: pointer; }
 .tabela-compacta td.acoes-linha { text-align: right; }
 .tabela-compacta td.acoes-linha .link-evidencia { margin: 0 0 0 6px; }
+
+/* Configurações: texto de ajuda sob o campo */
+.campo small { font-size: .78rem; line-height: 1.3; }
+#cfg-form h2 { margin: 18px 0 6px; font-size: 1.05rem; }
+#cfg-form h2:first-child { margin-top: 0; }
+#cfg-motivo-form h3 { flex: 1 0 100%; margin: 0; font-size: .95rem; }
