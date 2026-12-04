@@ -291,7 +291,7 @@ function mostrarPreviaEst(d) {
     itemPrevia("Linhas fora do padrão (ignoradas)", estPendente.resumo.ignoradas),
     itemPrevia("Vínculos editados na mão (preservados)", d.vinculos_manuais || 0),
     itemPrevia("Fiscais achados pelo nome (matrícula vazia na linha)", estPendente.resumo.fiscais_recuperados_pelo_nome || 0),
-    itemPrevia("Com nome de fiscal mas sem matrícula (ficam sem fiscal)", (estPendente.resumo.equipes_nome_sem_matricula || []).length)
+    itemPrevia("Equipes com fiscal só pelo nome (sem matrícula)", (estPendente.resumo.equipes_nome_sem_matricula || []).length)
   );
   dl.hidden = false;
 
@@ -300,7 +300,7 @@ function mostrarPreviaEst(d) {
   $("est-semfiscal-lista").textContent = semFiscal.join(", ");
   const semMat = estPendente.resumo.equipes_nome_sem_matricula || [];
   if (semMat.length) {
-    statusEst("Atenção: " + semMat.length + " equipe(s) têm nome de fiscal mas nenhuma matrícula no arquivo e ficarão sem fiscal: " + semMat.join(", ") + ". Você pode confirmar assim mesmo; depois preencha a matrícula no Total Consolidado e importe de novo.", true);
+    statusEst("Aviso: " + semMat.length + " equipe(s) não têm matrícula do fiscal no arquivo e entrarão com o fiscal só pelo nome: " + semMat.join(", ") + ". Quando a matrícula entrar no arquivo, a próxima importação completa o cadastro da mesma pessoa. Clique em “Confirmar importação” para gravar.");
   }
 
   estPodeConfirmar = true;

@@ -129,7 +129,8 @@
         tipo_equipe: maisComum(rs.map((r) => texto(campo(r, "tipo_equipe")).toUpperCase())),
         processo_equipe: maisComum(rs.map((r) => texto(campo(r, "processo_equipe")).toUpperCase())),
         fiscal_matricula: mat,
-        fiscal_nome: mat ? maisComum(nomesPorMatricula.get(mat) || []) : "",
+        // Sem matrícula em nenhuma linha: o fiscal entra só pelo nome (o banco liga pelo nome)
+        fiscal_nome: mat ? maisComum(nomesPorMatricula.get(mat) || []) : maisComum(rs.map((r) => nomePessoa(campo(r, "superv_campo")))),
         supervisor_nome: maisComum(rs.map((r) => nomePessoa(campo(r, "superv_operacao")))),
         coordenador_nome: maisComum(rs.map((r) => nomePessoa(campo(r, "coordenador")))),
       });
@@ -141,13 +142,13 @@
       resumo: {
         equipes: equipes.length,
         ignoradas,
-        sem_fiscal: equipes.filter((e) => !e.fiscal_matricula).length,
+        sem_fiscal: equipes.filter((e) => !e.fiscal_matricula && !e.fiscal_nome).length,
         sem_fiscal_por_matricula_sem_nome: semFiscalPorMatriculaSemNome,
         fiscais_recuperados_pelo_nome: recuperadasPorNome,
         equipes_nome_sem_matricula: nomeSemMatricula,
         sem_supervisor: equipes.filter((e) => !e.supervisor_nome).length,
         sem_coordenador: equipes.filter((e) => !e.coordenador_nome).length,
-        fiscais: distintos("fiscal_matricula"),
+        fiscais: distintos("fiscal_matricula") + new Set(equipes.filter((e) => !e.fiscal_matricula && e.fiscal_nome).map((e) => e.fiscal_nome)).size,
         supervisores: distintos("supervisor_nome"),
         coordenadores: distintos("coordenador_nome"),
       },
