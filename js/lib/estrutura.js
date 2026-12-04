@@ -95,12 +95,32 @@
     const semNome = new Set();
     for (const [m, nomes] of nomesPorMatricula) if (!maisComum(nomes)) semNome.add(m);
 
+    // Algumas linhas trazem o nome do fiscal mas deixam a matrícula em branco. Se o MESMO nome tem uma única
+    // matrícula em outras linhas do arquivo, usa essa matrícula (nome com duas matrículas diferentes não é usado).
+    const matriculasPorNome = new Map();
+    for (const r of linhas) {
+      const m = matricula(campo(r, "matricula_superv_campo"));
+      const n = nomePessoa(campo(r, "superv_campo"));
+      if (m && n && !semNome.has(m)) {
+        if (!matriculasPorNome.has(n)) matriculasPorNome.set(n, new Set());
+        matriculasPorNome.get(n).add(m);
+      }
+    }
+
     const equipes = [];
+    const nomeSemMatricula = [];
     let semFiscalPorMatriculaSemNome = 0;
+    let recuperadasPorNome = 0;
     for (const p of [...porPrefixo.keys()].sort()) {
       const rs = porPrefixo.get(p);
       let mat = maisComum(rs.map((r) => matricula(campo(r, "matricula_superv_campo"))));
       if (semNome.has(mat)) { mat = ""; semFiscalPorMatriculaSemNome++; }
+      if (!mat) {
+        const nome = maisComum(rs.map((r) => nomePessoa(campo(r, "superv_campo"))));
+        const achadas = nome ? matriculasPorNome.get(nome) : null;
+        if (achadas && achadas.size === 1) { mat = [...achadas][0]; recuperadasPorNome++; }
+        else if (nome) nomeSemMatricula.push(p);
+      }
       equipes.push({
         prefixo: p,
         regional: maisComum(rs.map((r) => texto(campo(r, "regional")).toUpperCase())),
@@ -123,6 +143,8 @@
         ignoradas,
         sem_fiscal: equipes.filter((e) => !e.fiscal_matricula).length,
         sem_fiscal_por_matricula_sem_nome: semFiscalPorMatriculaSemNome,
+        fiscais_recuperados_pelo_nome: recuperadasPorNome,
+        equipes_nome_sem_matricula: nomeSemMatricula,
         sem_supervisor: equipes.filter((e) => !e.supervisor_nome).length,
         sem_coordenador: equipes.filter((e) => !e.coordenador_nome).length,
         fiscais: distintos("fiscal_matricula"),
