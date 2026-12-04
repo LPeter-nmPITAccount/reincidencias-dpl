@@ -89,7 +89,17 @@ flowchart LR
 .
 ├── index.html       Estrutura das telas (login, painel e as quatro abas)
 ├── styles.css       Visual: temas claro/escuro, lâmpadas, tabelas
-├── app.js           Lógica: login, rotas, filtros, paginação, abas
+├── nucleo.js        Base comum: sessão, chamadas ao Supabase, formatação
+├── login.js         Entrada, permissões e abertura do painel
+├── menu.js          Menu lateral, abas e rotas
+├── acompanhamento.js  Tela Acompanhamento (filtros, tabela, detalhes, exportação)
+├── importacoes.js   Envio do arquivo do Único e do Total Consolidado
+├── respostas.js     Tela Respostas e evidências
+├── pessoas.js       Tela Pessoas
+├── equipes.js       Tela Equipes
+├── horarios.js      Tela Horários de envio
+├── diagnostico.js   Tela Diagnóstico e backup
+├── app.js           Início: tema e partida (carrega por último; a ordem está no index.html)
 ├── xlsx.js          Leitor de .xlsx no navegador (zip + XML, sem bibliotecas)
 ├── estrutura.js     Monta a estrutura por equipe a partir do Total Consolidado
 ├── export.js        Gera CSV e Excel no navegador

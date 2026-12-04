@@ -1,0 +1,101 @@
+// Entrada: telas de login, sair, quem sou eu (permissões) e abertura do painel.
+// Faz parte da página: os arquivos compartilham as mesmas funções e variáveis (veja a ordem no index.html).
+"use strict";
+
+function mostrar(qual) {
+  for (const id of ["tela-login", "tela-sem-permissao", "tela-painel"]) $(id).hidden = id !== qual;
+}
+
+function sair(mensagem) {
+  sessao = null;
+  linhas = [];
+  salvarSessao();
+  fecharEnvio();
+  fecharEstrutura();
+  limparPessoas();
+  if (temporizador) { clearInterval(temporizador); temporizador = null; }
+  $("senha").value = "";
+  mostrarErroLogin(mensagem || "");
+  mostrar("tela-login");
+  ehAdmin = false;
+  podeRespostas = false;
+  limparRespostas();
+  document.title = "Reincidências DPL";
+  if (!mensagem) history.replaceState(null, "", location.pathname + location.search);
+}
+
+function mostrarErroLogin(texto) {
+  const el = $("erro-login");
+  el.textContent = texto;
+  el.hidden = !texto;
+}
+
+async function aoEnviarLogin(ev) {
+  ev.preventDefault();
+  const btn = $("btn-entrar");
+  btn.disabled = true;
+  mostrarErroLogin("");
+  try {
+    const d = await chamarAuth("password", { email: $("email").value.trim(), password: $("senha").value });
+    guardarTokens(d);
+    $("senha").value = "";
+    await iniciarPainel();
+  } catch (_) {
+    // Mensagem única, sem dizer se foi o e-mail ou a senha
+    mostrarErroLogin("E-mail ou senha incorretos.");
+    sessao = null;
+    salvarSessao();
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function carregarEu() {
+  const r = await consultar(
+    "/rest/v1/pessoas?select=nome,ativo,papeis(nome,ve_painel,pode_subir_arquivo)&auth_user_id=eq." + encodeURIComponent(sessao.user_id)
+  );
+  return r && r[0] ? r[0] : null;
+}
+
+async function iniciarPainel() {
+  let eu = null;
+  try {
+    eu = await carregarEu();
+  } catch (e) {
+    if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+    throw e;
+  }
+  const papel = eu && (Array.isArray(eu.papeis) ? eu.papeis[0] : eu.papeis);
+  if (!eu || !eu.ativo || !papel || !papel.ve_painel) {
+    $("msg-sem-permissao").textContent = "Sua conta não tem acesso ao painel. Fale com o administrador.";
+    mostrar("tela-sem-permissao");
+    return;
+  }
+  $("usuario").textContent = eu.nome + " (" + papel.nome + ")";
+  $("saudacao").textContent = saudacao(eu.nome);
+  ehAdmin = !!papel.pode_subir_arquivo;
+  // Coordenador, gerente e supervisor também veem a aba Respostas (o supervisor, só das equipes dele)
+  podeRespostas = ehAdmin || PAPEIS_RESPOSTAS.includes(papel.nome);
+  const menuVisivel = ehAdmin || podeRespostas;
+  for (const g of document.querySelectorAll("#abas .grupo")) g.dataset.oculto = !ehAdmin && g.dataset.grupo !== "operacao" ? "1" : "";
+  filtrarMenu();
+  $("lateral").hidden = !menuVisivel;
+  $("btn-menu").hidden = !menuVisivel;
+  if (!menuVisivel) fecharMenu();
+  mostrar("tela-painel");
+  aplicarRota(false);
+  await atualizar();
+  if (temporizador) clearInterval(temporizador);
+  temporizador = setInterval(() => {
+    if (document.visibilityState === "visible") atualizar();
+  }, 60000);
+}
+
+// "Bom dia, Pedin! 👋" (pela hora de Fortaleza)
+function saudacao(nome) {
+  const h = Number(new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Fortaleza", hour: "2-digit", hour12: false }).format(new Date())) % 24;
+  const periodo = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  const primeiro = String(nome || "").trim().split(/\s+/)[0] || "";
+  const bonito = primeiro ? primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase() : "";
+  return periodo + (bonito ? ", " + bonito : "") + "! 👋";
+}
