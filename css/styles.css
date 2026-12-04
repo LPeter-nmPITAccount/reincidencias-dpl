@@ -489,3 +489,6 @@ input[type="text"], input[type="time"] { background: var(--card); border: 1px so
 #cfg-form h2 { margin: 18px 0 6px; font-size: 1.05rem; }
 #cfg-form h2:first-child { margin-top: 0; }
 #cfg-motivo-form h3 { flex: 1 0 100%; margin: 0; font-size: .95rem; }
+#cfg-form .editor-grade { align-items: start; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+#cfg-form .editor-grade > .check { align-self: center; }
+#cfg-motivos-titulo ~ .acoes { margin: 14px 0 20px; }
