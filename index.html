@@ -603,8 +603,8 @@
           <div class="editor-grade">
             <div class="campo">
               <label for="cfg-escalonar">Janelas até acionar o supervisor</label>
-              <input id="cfg-escalonar" type="number" min="1" max="5" step="1" required>
-              <small class="muted">1 = o supervisor entra já na janela seguinte. 2 = o fiscal ganha uma janela a mais, com lembrete no card.</small>
+              <input id="cfg-escalonar" type="number" min="0" max="5" step="1" required>
+              <small class="muted">0 = nunca aciona o supervisor. 1 = ele entra já na janela seguinte. 2 a 5 = o fiscal ganha mais janelas, com lembrete no card.</small>
             </div>
             <div class="campo">
               <label for="cfg-edicao">Horas para alterar uma resposta</label>
