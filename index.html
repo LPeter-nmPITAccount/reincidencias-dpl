@@ -375,6 +375,37 @@
 
         <section id="eq-resumo" class="legenda pes-resumo" aria-label="Resumo das equipes"></section>
 
+        <details id="eq-nova" class="cartao envio">
+          <summary>Cadastrar equipe nova</summary>
+          <p class="muted">Para equipes que não estão no Total Consolidado. Depois de criar, escolha fiscal, supervisor e coordenador na tabela abaixo. Se a equipe aparecer no arquivo mais tarde, a importação só completa os dados.</p>
+          <div class="editor-grade">
+            <div class="campo">
+              <label for="eq-n-prefixo">Prefixo</label>
+              <input id="eq-n-prefixo" type="text" maxlength="14" placeholder="PI-THE-A123" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="campo">
+              <label for="eq-n-base">Base (opcional)</label>
+              <input id="eq-n-base" type="text" maxlength="60" autocomplete="off">
+            </div>
+            <div class="campo">
+              <label for="eq-n-polo">Polo (opcional)</label>
+              <input id="eq-n-polo" type="text" maxlength="60" autocomplete="off">
+            </div>
+            <div class="campo">
+              <label for="eq-n-tipo">Tipo (opcional)</label>
+              <input id="eq-n-tipo" type="text" maxlength="60" list="eq-n-tipos" autocomplete="off">
+              <datalist id="eq-n-tipos"></datalist>
+            </div>
+            <div class="campo">
+              <label for="eq-n-processo">Processo (opcional)</label>
+              <input id="eq-n-processo" type="text" maxlength="60" list="eq-n-processos" autocomplete="off">
+              <datalist id="eq-n-processos"></datalist>
+            </div>
+            <button id="btn-eq-criar" type="button" class="primario">Criar equipe</button>
+          </div>
+          <p id="eq-nova-status" class="envio-status" role="status" aria-live="polite"></p>
+        </details>
+
         <details id="eq-passar" class="cartao envio">
           <summary>Passar todas as equipes de uma pessoa para outra</summary>
           <p class="muted">Útil em férias, desligamentos ou troca de área. As duas pessoas precisam ter o mesmo papel, e os vínculos passam a valer como editados na mão.</p>

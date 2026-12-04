@@ -83,6 +83,7 @@ function ligarEventos() {
     desenharEquipes();
   });
   $("btn-eq-passar").addEventListener("click", aoPassarEquipes);
+  $("btn-eq-criar").addEventListener("click", aoCriarEquipe);
   $("btn-hor-recarregar").addEventListener("click", carregarJanelas);
   $("btn-hor-nova").addEventListener("click", () => abrirEditorHor(null));
   $("btn-hor-cancelar").addEventListener("click", fecharEditorHor);

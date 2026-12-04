@@ -168,6 +168,7 @@ function desenharEquipes() {
   montarFiltroCadastroEq("eq-f-tipo", "tipo_equipe", "tipo", "Todos os tipos");
   montarFiltroCadastroEq("eq-f-processo", "processo_equipe", "processo", "Todos os processos");
   desenharPassarEq();
+  preencherSugestoesEq();
 
   const lista = base.filter((e) => pertenceSituacaoEq(e, eqFiltros.situacao));
   const totalPaginas = Math.max(1, Math.ceil(lista.length / porPagina));
@@ -246,6 +247,53 @@ function preencherPessoas(sel, filtro, rotulo) {
 function desenharPassarEq() {
   preencherPessoas($("eq-de"), (p) => p.equipes > 0, (p) => p.nome + " (" + p.equipes + (p.equipes === 1 ? " equipe)" : " equipes)"));
   preencherPessoas($("eq-para"), (p) => p.ativo, (p) => p.nome);
+}
+
+// Sugestões de tipo e processo: os que já existem no cadastro
+function preencherSugestoesEq() {
+  for (const [lista, campo] of [["eq-n-tipos", "tipo_equipe"], ["eq-n-processos", "processo_equipe"]]) {
+    const dl = $(lista);
+    dl.replaceChildren();
+    const nomes = [...new Set(equipesDados.map((e) => e[campo]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    for (const n of nomes) { const o = document.createElement("option"); o.value = n; dl.appendChild(o); }
+  }
+}
+
+function statusNova(texto, erro) {
+  const p = $("eq-nova-status");
+  p.textContent = texto || "";
+  p.className = "envio-status" + (erro ? " erro" : "");
+}
+
+async function aoCriarEquipe() {
+  const prefixo = $("eq-n-prefixo").value.trim().toUpperCase();
+  if (!/^PI-[A-Z]{3}-[A-Z]\d{3}[MTN]?$/.test(prefixo)) {
+    return statusNova("Prefixo inválido. Use o formato PI-ABC-A123 (com M, T ou N no fim, se houver turno).", true);
+  }
+  const btn = $("btn-eq-criar");
+  btn.disabled = true;
+  statusNova("Criando…");
+  try {
+    const r = await chamarFuncao("gerenciar-estrutura", {
+      acao: "criar_equipe", prefixo,
+      base: $("eq-n-base").value, polo: $("eq-n-polo").value,
+      tipo_equipe: $("eq-n-tipo").value, processo_equipe: $("eq-n-processo").value,
+    });
+    if (r.status === 401) return sair("Sua sessão expirou. Entre novamente.");
+    if (r.status !== 200) return statusNova(msgFuncao(r.status, r.dados), true);
+    for (const id of ["eq-n-prefixo", "eq-n-base", "eq-n-polo", "eq-n-tipo", "eq-n-processo"]) $(id).value = "";
+    await carregarPessoas();
+    eqFiltros.busca = prefixo;
+    $("eq-f-busca").value = prefixo;
+    eqPagina = 1;
+    desenharEquipes();
+    statusNova("Equipe " + prefixo + " criada. Escolha o fiscal, o supervisor e o coordenador na tabela.");
+  } catch (e) {
+    if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+    statusNova(MSG_SEM_SERVIDOR, true);
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 function statusPassar(texto, erro) {
