@@ -304,11 +304,10 @@ function abrirDetalhes(r) {
   dados.replaceChildren();
   const info = SITUACOES[r.situacao] || { rotulo: txt(r.situacao) };
   const itens = [
-    ["Equipamento", txt(r.pdf)], ["Equipe", r.equipe ? r.equipe : "Sem equipe"], ["Município", txt(r.municipio)],
-    ["Tipo", txt(r.tipo_equipe)], ["Processo", txt(r.processo_equipe)], ["Status no Único", txt(r.status_origem)],
+    ...itensDoUnico(r),
+    ["Tipo de equipe", txt(r.tipo_equipe)], ["Processo", txt(r.processo_equipe)],
     ["Fiscal", !r.equipe ? "Aguarda equipe" : (r.fiscal ? r.fiscal : "Sem fiscal cadastrado")],
-    ["Clientes", txt(r.clts)],
-    ["Reincidências", "7d " + (r.r07 || 0) + " · 30d " + (r.r30 || 0) + " · 90d " + (r.r90 || 0)],
+    ["Supervisor", txt(r.supervisor)], ["Coordenador", txt(r.coordenador)],
     ["Situação", info.rotulo],
     ["Último envio", r.ultimo_envio ? dataCompleta(r.ultimo_envio) : "-"], ["Envios", String(r.qtd_envios || 0)],
     ["Respondido em", r.respondido_em ? dataCompleta(r.respondido_em) : "-"],

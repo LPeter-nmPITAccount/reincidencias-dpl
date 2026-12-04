@@ -141,11 +141,22 @@ async function abrirResposta(r) {
     ["Resposta", SITUACOES[r.status] ? SITUACOES[r.status].rotulo : r.status],
     ["Respondido por", txt(r.respondido_por_nome)], ["Quando", dataCompleta(r.respondido_em)],
   ];
-  for (const [t, v] of itens) {
-    const d = el("div");
-    d.append(el("dt", "", t), el("dd", "", v));
-    dados.appendChild(d);
-  }
+  const desenharItens = (lista) => {
+    for (const [t, v] of lista) {
+      const d = el("div");
+      d.append(el("dt", "", t), el("dd", "", v));
+      dados.appendChild(d);
+    }
+  };
+  desenharItens(itens);
+  // Demais dados do Único (alimentador, CHI, abrangência...): vêm da vw_painel_app; se a OE não estiver mais lá, ficam de fora
+  consultar("/rest/v1/vw_painel_app?select=*&oe_numero=eq." + encodeURIComponent(r.oe_numero) + "&limit=1")
+    .then((rows) => {
+      if (!rows || !rows[0] || !dlg.open || $("res-dlg-titulo").textContent !== "OE " + r.oe_numero) return;
+      const jaMostrados = new Set(["Equipamento (PDF)", "Equipe", "Município"]);
+      desenharItens(itensDoUnico(rows[0]).filter(([t]) => !jaMostrados.has(t)));
+    })
+    .catch(() => { /* só os dados da resposta */ });
   const motivo = $("res-dlg-motivo");
   motivo.hidden = r.status !== "com_pendencia";
   motivo.textContent = r.status === "com_pendencia" ? (r.motivo_pendencia ? "Motivo da pendência: " + r.motivo_pendencia : "O fiscal ainda não informou o motivo da pendência.") : "";

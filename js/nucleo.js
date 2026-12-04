@@ -95,6 +95,34 @@ function hora(iso) { return fmtHora.format(new Date(iso)); }
 
 function txt(v) { return v === null || v === undefined || v === "" ? "-" : String(v); }
 
+// Minutos em texto legível: 95 -> "1 h 35 min"
+function fmtMinutos(m) {
+  if (m === null || m === undefined || m === "" || !Number.isFinite(Number(m))) return "-";
+  const n = Math.round(Number(m));
+  const h = Math.floor(n / 60), r = n % 60;
+  return h > 0 ? h + " h" + (r ? " " + r + " min" : "") : r + " min";
+}
+
+// Número com até 2 casas, no padrão brasileiro (CHI)
+function fmtNumero(v) {
+  if (v === null || v === undefined || v === "" || !Number.isFinite(Number(v))) return "-";
+  return Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+}
+
+// Todos os dados que vêm do arquivo do Único (uma linha da vw_painel_app), na ordem do arquivo
+function itensDoUnico(r) {
+  return [
+    ["Regional", txt(r.regional)], ["Seccional", txt(r.seccional)], ["Município", txt(r.municipio)], ["Conjunto", txt(r.conjunto)],
+    ["Equipe", r.equipe ? r.equipe : "Sem equipe"], ["Status no Único", txt(r.status_origem)], ["Estado", txt(r.estado)],
+    ["Data de início", r.data_inicio ? dataCompleta(r.data_inicio) : "-"],
+    ["Abrangência (ABRG)", txt(r.abrg)], ["Equipamento (PDF)", txt(r.pdf)], ["Alimentador (AL)", txt(r.al)],
+    ["Reclamações (NRS)", txt(r.nrs)], ["Clientes (CLTS)", txt(r.clts)], ["CHI", fmtNumero(r.chi)],
+    ["Tempo total", fmtMinutos(r.t_total_min)], ["Tempo no status", fmtMinutos(r.t_status_min)],
+    ["Equipes atribuídas (NEQ)", txt(r.n_eq)], ["Transformadores sem energia (TFS)", txt(r.tfs)],
+    ["Reincidências", "7d " + (r.r07 || 0) + " · 30d " + (r.r30 || 0) + " · 90d " + (r.r90 || 0)],
+  ];
+}
+
 function normalizar(s) {
   return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
