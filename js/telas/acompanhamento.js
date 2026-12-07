@@ -51,7 +51,7 @@ async function atualizar() {
 function linhasVisiveisSemSituacao() {
   const q = normalizar(filtros.busca);
   return linhas.filter((r) => {
-    if (!filtros.inativas && r.ativa === false) return false;
+    if (r.ativa === false && !(ehAdmin && filtros.inativas)) return false;
     if (filtros.recorrentes && !r.recorrente) return false;
     if (filtros.fiscal === "__sem__") { if (r.fiscal || !r.equipe) return false; }
     else if (filtros.fiscal && r.fiscal !== filtros.fiscal) return false;

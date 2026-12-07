@@ -74,6 +74,7 @@ async function iniciarPainel() {
   $("usuario").textContent = eu.nome + " (" + papel.nome + ")";
   $("saudacao").textContent = saudacao(eu.nome);
   ehAdmin = !!papel.pode_subir_arquivo;
+  $("f-inativas-rotulo").hidden = !ehAdmin;   // só o administrador consulta as OEs encerradas no Único
   // Coordenador, gerente e supervisor também veem a aba Respostas (o supervisor, só das equipes dele)
   podeRespostas = ehAdmin || PAPEIS_RESPOSTAS.includes(papel.nome);
   const menuVisivel = ehAdmin || podeRespostas;
