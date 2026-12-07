@@ -25,6 +25,17 @@ function ligarEventos() {
     b.addEventListener("click", () => aplicarTema(b.dataset.tema));
   }
   aplicarTema(temaAtual());
+  // Janelas (modais): também fecham ao clicar fora delas. Só vale se o clique começou e terminou fora da caixa,
+  // para não fechar quando alguém seleciona texto e solta o mouse do lado de fora.
+  for (const dlg of document.querySelectorAll("dialog")) {
+    let comecouFora = false;
+    const fora = (ev) => {
+      const r = dlg.getBoundingClientRect();
+      return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+    };
+    dlg.addEventListener("mousedown", (ev) => { comecouFora = fora(ev); });
+    dlg.addEventListener("click", (ev) => { if (comecouFora && fora(ev)) dlg.close(); comecouFora = false; });
+  }
   for (const b of document.querySelectorAll("#abas button[data-vista]")) {
     b.addEventListener("click", () => irParaVista(b.dataset.vista));
   }
