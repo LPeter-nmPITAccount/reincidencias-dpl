@@ -140,6 +140,7 @@
           <select id="f-processo"></select>
         </div>
         <label class="check"><input id="f-inativas" type="checkbox"> Incluir OEs encerradas no Único</label>
+        <label class="check"><input id="f-recorrentes" type="checkbox"> Só equipamentos recorrentes</label>
         <button id="btn-limpar" type="button" class="secundario">🧹 Limpar filtros</button>
       </section>
 
@@ -622,6 +623,21 @@
               <small class="muted">Atenção: reduzir apaga, na próxima limpeza, as fotos mais antigas que o novo prazo. Mínimo 90.</small>
             </div>
             <label class="check"><input id="cfg-reabrir" type="checkbox"> Reabrir ocorrência já respondida quando a reincidência aumentar</label>
+          </div>
+
+          <h2>Alerta de equipamento recorrente</h2>
+          <p class="muted">Só informa, não cobra ninguém: marca com 🔁 a OE cujo equipamento (PDF) já teve várias ocorrências no prazo, contando também as encerradas.</p>
+          <div class="editor-grade">
+            <div class="campo">
+              <label for="cfg-rec-limite">Ocorrências do mesmo PDF para marcar</label>
+              <input id="cfg-rec-limite" type="number" min="0" max="50" step="1" required>
+              <small class="muted">0 desliga o alerta.</small>
+            </div>
+            <div class="campo">
+              <label for="cfg-rec-dias">Prazo para contar (dias)</label>
+              <input id="cfg-rec-dias" type="number" min="7" max="365" step="1" required>
+              <small class="muted">De 7 a 365 dias.</small>
+            </div>
           </div>
 
           <h2>Aviso de pendências do fim do dia</h2>

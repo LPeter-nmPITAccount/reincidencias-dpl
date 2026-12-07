@@ -161,6 +161,7 @@ th button:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 tbody tr:last-child td { border-bottom: 0; }
 tr.inativa td { opacity: .6; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tag-recorrente { display: inline-block; margin-left: 6px; font-size: .72rem; color: #8a4b00; background: #fff4e0; border: 1px solid #f0c987; border-radius: 999px; padding: 0 6px; white-space: nowrap; }
 .tag-inativa { display: inline-block; margin-left: 6px; font-size: .72rem; color: var(--muted); border: 1px solid var(--linha); border-radius: 999px; padding: 0 6px; }
 .vazio { text-align: center; padding: 28px 0; color: var(--muted); }
 

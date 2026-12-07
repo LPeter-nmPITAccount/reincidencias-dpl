@@ -6,7 +6,7 @@ let linhas = [];            // linhas da vw_painel_app
 
 let ordem = { chave: "situacao", direcao: 1 };
 
-const filtros = { busca: "", situacao: "", fiscal: "", status: "", tipo: "", processo: "", inativas: false };
+const filtros = { busca: "", situacao: "", fiscal: "", status: "", tipo: "", processo: "", inativas: false, recorrentes: false };
 
 // Paginação (a escolha de linhas por página fica lembrada neste navegador)
 const OPCOES_POR_PAGINA = [10, 20, 35];
@@ -52,6 +52,7 @@ function linhasVisiveisSemSituacao() {
   const q = normalizar(filtros.busca);
   return linhas.filter((r) => {
     if (!filtros.inativas && r.ativa === false) return false;
+    if (filtros.recorrentes && !r.recorrente) return false;
     if (filtros.fiscal === "__sem__") { if (r.fiscal || !r.equipe) return false; }
     else if (filtros.fiscal && r.fiscal !== filtros.fiscal) return false;
     if (filtros.status && r.status_origem !== filtros.status) return false;
@@ -228,7 +229,14 @@ function desenharLinha(r) {
   tdOe.append(el("strong", "", txt(r.oe_numero) + (r.oe_sufixo ? " (" + r.oe_sufixo + ")" : "")));
   if (r.ativa === false) tdOe.append(el("span", "tag-inativa", "encerrada no Único"));
   tr.appendChild(tdOe);
-  tr.appendChild(celula(txt(r.pdf)));
+  const tdPdf = el("td");
+  tdPdf.append(txt(r.pdf));
+  if (r.recorrente) {
+    const selo = el("span", "tag-recorrente", "🔁 recorrente (" + r.recorrencias + ")");
+    selo.title = "Este equipamento teve " + r.recorrencias + " ocorrências no prazo configurado";
+    tdPdf.append(selo);
+  }
+  tr.appendChild(tdPdf);
 
   // Sem equipe = o Único ainda não despachou ("Aguardando despacho"): o status explica o motivo
   const tdEquipe = el("td");
@@ -313,6 +321,7 @@ function abrirDetalhes(r) {
     ["Respondido em", r.respondido_em ? dataCompleta(r.respondido_em) : "-"],
     ["Respondido por", txt(r.respondido_por_nome)],
   ];
+  if (r.recorrente) itens.push(["Recorrência", r.recorrencias + " ocorrências deste equipamento (PDF) no prazo configurado"]);
   if (r.ativa === false) itens.push(["Observação", "Encerrada no Único (não veio no último arquivo)"]);
   for (const [t, v] of itens) {
     const d = el("div");
@@ -397,6 +406,7 @@ const COLUNAS_EXPORT = [
   { titulo: "OE", valor: (r) => r.oe_numero, largura: 10 },
   { titulo: "Sufixo da OE", valor: (r) => r.oe_sufixo, largura: 12 },
   { titulo: "Equipamento", valor: (r) => r.pdf, largura: 18 },
+  { titulo: "OEs do PDF no prazo", valor: (r) => num(r.recorrencias), largura: 14 },
   { titulo: "Ativa no Único", valor: (r) => (r.ativa === false ? "Não" : "Sim"), largura: 14 },
   { titulo: "Regional", valor: (r) => r.regional, largura: 16 },
   { titulo: "Município", valor: (r) => r.municipio, largura: 22 },

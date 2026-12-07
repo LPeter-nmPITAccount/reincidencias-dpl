@@ -144,6 +144,7 @@ function ligarEventos() {
   $("f-tipo").addEventListener("change", (ev) => { pagina = 1; filtros.tipo = ev.target.value; desenhar(); });
   $("f-processo").addEventListener("change", (ev) => { pagina = 1; filtros.processo = ev.target.value; desenhar(); });
   $("f-inativas").addEventListener("change", (ev) => { pagina = 1; filtros.inativas = ev.target.checked; desenhar(); });
+  $("f-recorrentes").addEventListener("change", (ev) => { pagina = 1; filtros.recorrentes = ev.target.checked; desenhar(); });
   $("f-por-pagina").addEventListener("change", (ev) => {
     const n = Number(ev.target.value);
     porPagina = OPCOES_POR_PAGINA.includes(n) ? n : 20;
@@ -153,7 +154,7 @@ function ligarEventos() {
   });
   $("btn-limpar").addEventListener("click", () => {
     pagina = 1;
-    filtros.busca = ""; filtros.situacao = ""; filtros.fiscal = ""; filtros.status = ""; filtros.tipo = ""; filtros.processo = ""; filtros.inativas = false;
+    filtros.busca = ""; filtros.situacao = ""; filtros.fiscal = ""; filtros.status = ""; filtros.tipo = ""; filtros.processo = ""; filtros.inativas = false; filtros.recorrentes = false; $("f-recorrentes").checked = false;
     $("f-busca").value = ""; $("f-situacao").value = ""; $("f-fiscal").value = ""; $("f-status").value = ""; $("f-tipo").value = ""; $("f-processo").value = ""; $("f-inativas").checked = false;
     desenhar();
   });

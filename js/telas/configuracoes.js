@@ -9,6 +9,8 @@ const PADRAO_CFG = {
   janela_edicao_horas: 48,
   janela_evidencia_horas: 48,
   evidencias_dias: 180,
+  recorrencia_limite: 3,
+  recorrencia_dias: 90,
   pendencias_aviso_ativo: true,
   pendencias_aviso_hora: "17:30",
   pendencias_aviso_dias: [1, 2, 3, 4, 5],
@@ -47,6 +49,8 @@ async function carregarConfig() {
     $("cfg-edicao").value = valorCfg(p, "janela_edicao_horas");
     $("cfg-evidencia").value = valorCfg(p, "janela_evidencia_horas");
     $("cfg-dias-fotos").value = valorCfg(p, "evidencias_dias");
+    $("cfg-rec-limite").value = valorCfg(p, "recorrencia_limite");
+    $("cfg-rec-dias").value = valorCfg(p, "recorrencia_dias");
     $("cfg-reabrir").checked = valorCfg(p, "reabrir_se_reincidencia_aumentar") === true;
     $("cfg-aviso-ativo").checked = valorCfg(p, "pendencias_aviso_ativo") === true;
     $("cfg-aviso-hora").value = valorCfg(p, "pendencias_aviso_hora");
@@ -82,6 +86,8 @@ async function aoSalvarConfig(ev) {
         janela_edicao_horas: Number($("cfg-edicao").value),
         janela_evidencia_horas: Number($("cfg-evidencia").value),
         evidencias_dias: Number($("cfg-dias-fotos").value),
+        recorrencia_limite: Number($("cfg-rec-limite").value),
+        recorrencia_dias: Number($("cfg-rec-dias").value),
         reabrir_se_reincidencia_aumentar: $("cfg-reabrir").checked,
         pendencias_aviso_ativo: $("cfg-aviso-ativo").checked,
         pendencias_aviso_hora: $("cfg-aviso-hora").value,
