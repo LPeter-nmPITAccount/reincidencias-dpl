@@ -227,7 +227,7 @@ function definirModoCodigo(ligado) {
   $("perfil-campo-codigo").hidden = !ligado;
   $("perfil-senha-atual").required = !ligado;
   $("perfil-senha-atual").value = "";
-  if (!ligado) pararEsperaCodigoPerfil();
+  if (!ligado) { $("perfil-codigo").value = ""; pararEsperaCodigoPerfil(); }
 }
 
 function pararEsperaCodigoPerfil() {
