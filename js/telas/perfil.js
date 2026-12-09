@@ -109,6 +109,13 @@ async function salvarNome(nome) {
   if (!resp.ok) throw new Error("http-" + resp.status);
 }
 
+// Confere a senha atual no servidor. A sessão nova que volta é guardada só se a atual não tiver passado pela
+// verificação em duas etapas: trocar uma sessão aal2 (senha + código) por uma só de senha derrubaria o administrador.
+async function confirmarSenhaAtual(senha) {
+  const d = await chamarAuth("password", { email: perfilEmailAtual, password: senha });
+  if (aalDaSessao() !== "aal2") guardarTokens(d);
+}
+
 async function aoSalvarDadosPerfil(ev) {
   ev.preventDefault();
   const nome = $("perfil-nome").value.trim().replace(/\s+/g, " ");
@@ -126,7 +133,7 @@ async function aoSalvarDadosPerfil(ev) {
     if (mudouEmail) {
       // Confirma que quem está na tela sabe a senha: sessão deixada aberta não basta para trocar o e-mail
       try {
-        guardarTokens(await chamarAuth("password", { email: perfilEmailAtual, password: $("perfil-senha-email").value }));
+        await confirmarSenhaAtual($("perfil-senha-email").value);
       } catch (_) {
         return statusPerfil("dados", "A senha atual está incorreta.", true);
       }
@@ -186,7 +193,7 @@ async function aoAlterarSenhaPerfil(ev) {
       statusPerfil("senha", "Conferindo a senha atual…");
       // Confirma que quem está na tela sabe a senha atual (sessão esquecida aberta não basta para trocá-la)
       try {
-        guardarTokens(await chamarAuth("password", { email: perfilEmailAtual, password: atual }));
+        await confirmarSenhaAtual(atual);
       } catch (_) {
         return statusPerfil("senha", "A senha atual está incorreta.", true);
       }
