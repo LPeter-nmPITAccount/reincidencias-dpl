@@ -4,6 +4,9 @@
 
 let perfilEu = null;          // { nome, papel } da pessoa logada
 let perfilEmailAtual = "";    // e-mail de login confirmado (vem do Auth)
+let perfilModoCodigo = false;     // "não lembro a senha atual": troca por código enviado ao e-mail
+let perfilCodigoEnviado = false;
+let perfilEsperaCodigo = null;
 
 function mostrarUsuarioNoTopo() {
   if (!perfilEu) return;
@@ -29,10 +32,10 @@ function statusPerfil(bloco, texto, erro) {
   p.className = "envio-status" + (erro ? " erro" : "");
 }
 
-// Conta no Auth do Supabase: GET lê, PUT altera e-mail e/ou senha
-async function chamarUsuarioAuth(metodo, corpo) {
+// Conta no Auth do Supabase: GET lê, PUT altera e-mail e/ou senha (outros caminhos: /reauthenticate, /logout)
+async function chamarUsuarioAuth(metodo, corpo, caminho) {
   await garantirSessao();
-  const resp = await fetch(CFG.SUPABASE_URL + "/auth/v1/user", {
+  const resp = await fetch(CFG.SUPABASE_URL + "/auth/v1" + (caminho || "/user"), {
     method: metodo,
     headers: {
       apikey: CFG.SUPABASE_KEY,
@@ -55,6 +58,12 @@ function limparPerfil() {
   perfilEmailAtual = "";
   for (const id of ["perfil-nome", "perfil-email"]) $(id).value = "";
   limparSenhasPerfil();
+  $("perfil-senha-email").value = "";
+  $("perfil-codigo").value = "";
+  $("perfil-campo-senha-email").hidden = true;
+  pararEsperaCodigoPerfil();
+  perfilCodigoEnviado = false;
+  definirModoCodigo(false);
   $("perfil-ver-senha").checked = false;
   alternarVerSenhas();
   statusPerfil("dados", "");
@@ -106,11 +115,20 @@ async function aoSalvarDadosPerfil(ev) {
   const mudouNome = !perfilEu || nome !== perfilEu.nome;
   const mudouEmail = email !== "" && email !== perfilEmailAtual.toLowerCase();
   if (!mudouNome && !mudouEmail) return statusPerfil("dados", "Nada para salvar: os dados são os mesmos de agora.");
+  if (mudouEmail && !$("perfil-senha-email").value) return statusPerfil("dados", "Para trocar o e-mail, informe a sua senha atual.", true);
   const btn = $("btn-perfil-dados");
   btn.disabled = true;
   statusPerfil("dados", "Salvando…");
   const feito = [];
   try {
+    if (mudouEmail) {
+      // Confirma que quem está na tela sabe a senha: sessão deixada aberta não basta para trocar o e-mail
+      try {
+        guardarTokens(await chamarAuth("password", { email: perfilEmailAtual, password: $("perfil-senha-email").value }));
+      } catch (_) {
+        return statusPerfil("dados", "A senha atual está incorreta.", true);
+      }
+    }
     if (mudouNome) {
       await salvarNome(nome);
       perfilEu = Object.assign({}, perfilEu, { nome });
@@ -128,7 +146,9 @@ async function aoSalvarDadosPerfil(ev) {
         statusPerfil("dados", feito.concat("Não foi possível trocar o e-mail (ele pode já estar em uso ou ser inválido).").join(" "), true);
         return;
       }
-      feito.push("Enviamos um link de confirmação para " + email + ". O login só muda depois de você abrir esse link.");
+      feito.push("Enviamos um e-mail de confirmação para " + email + ". O login só muda depois de você confirmar.");
+      $("perfil-senha-email").value = "";
+      $("perfil-campo-senha-email").hidden = true;
     }
     statusPerfil("dados", feito.join(" "));
   } catch (e) {
@@ -145,38 +165,97 @@ async function aoSalvarDadosPerfil(ev) {
 async function aoAlterarSenhaPerfil(ev) {
   ev.preventDefault();
   const atual = $("perfil-senha-atual").value;
+  const codigo = $("perfil-codigo").value.replace(/\s+/g, "");
   const nova = $("perfil-senha-nova").value;
   const confirma = $("perfil-senha-confirma").value;
+  if (perfilModoCodigo) {
+    if (!perfilCodigoEnviado) return statusPerfil("senha", "Peça o código por e-mail primeiro.", true);
+    if (!/^[0-9]{6,10}$/.test(codigo)) return statusPerfil("senha", "Digite o código de números que veio no e-mail.", true);
+  } else if (!atual) {
+    return statusPerfil("senha", "Informe a senha atual (ou use \"Não lembro a senha atual\").", true);
+  }
   if (nova.length < 10) return statusPerfil("senha", "A nova senha precisa ter pelo menos 10 caracteres.", true);
   if (nova !== confirma) return statusPerfil("senha", "A confirmação não é igual à nova senha.", true);
-  if (nova === atual) return statusPerfil("senha", "A nova senha precisa ser diferente da atual.", true);
+  if (!perfilModoCodigo && nova === atual) return statusPerfil("senha", "A nova senha precisa ser diferente da atual.", true);
   const btn = $("btn-perfil-senha");
   btn.disabled = true;
-  statusPerfil("senha", "Conferindo a senha atual…");
   try {
-    // Confirma que quem está na tela sabe a senha atual (sessão esquecida aberta não basta para trocá-la)
-    try {
-      guardarTokens(await chamarAuth("password", { email: perfilEmailAtual, password: atual }));
-    } catch (_) {
-      return statusPerfil("senha", "A senha atual está incorreta.", true);
+    if (!perfilModoCodigo) {
+      statusPerfil("senha", "Conferindo a senha atual…");
+      // Confirma que quem está na tela sabe a senha atual (sessão esquecida aberta não basta para trocá-la)
+      try {
+        guardarTokens(await chamarAuth("password", { email: perfilEmailAtual, password: atual }));
+      } catch (_) {
+        return statusPerfil("senha", "A senha atual está incorreta.", true);
+      }
     }
     statusPerfil("senha", "Salvando…");
-    const r = await chamarUsuarioAuth("PUT", { password: nova });
+    const r = await chamarUsuarioAuth("PUT", perfilModoCodigo ? { password: nova, nonce: codigo } : { password: nova });
     if (r.status === 401) return sair("Sua sessão expirou. Entre novamente.");
-    if (r.status === 422) {
-      const codigo = r.dados && (r.dados.error_code || r.dados.code);
-      return statusPerfil("senha", codigo === "same_password"
+    if (r.status === 422 || r.status === 400) {
+      const c = String((r.dados && (r.dados.error_code || r.dados.code)) || "");
+      if (/reauth|nonce/.test(c)) return statusPerfil("senha", "Código inválido ou expirado. Peça um novo.", true);
+      return statusPerfil("senha", c === "same_password"
         ? "A nova senha precisa ser diferente da atual."
         : "O servidor recusou essa senha (fraca ou já vazada). Escolha outra.", true);
     }
     if (r.status !== 200) return statusPerfil("senha", "Não foi possível alterar a senha. Tente de novo.", true);
+    // Desconecta as outras sessões da conta (outros navegadores/aparelhos); esta continua
+    let outras = true;
+    try { outras = (await chamarUsuarioAuth("POST", null, "/logout?scope=others")).status < 300; } catch (_) { outras = false; }
     limparSenhasPerfil();
-    statusPerfil("senha", "Senha alterada. Use a nova senha no próximo login.");
+    $("perfil-codigo").value = "";
+    perfilCodigoEnviado = false;
+    definirModoCodigo(false);
+    statusPerfil("senha", "Senha alterada. " + (outras ? "As outras sessões desta conta foram encerradas." : "Não consegui encerrar as outras sessões: saia e entre de novo para garantir."));
   } catch (e) {
     if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
     statusPerfil("senha", MSG_SEM_SERVIDOR_PERFIL, true);
   } finally {
     btn.disabled = false;
+  }
+}
+
+// "Não lembro a senha atual": troca o campo da senha atual por um código enviado ao e-mail da conta
+function definirModoCodigo(ligado) {
+  perfilModoCodigo = ligado;
+  $("perfil-campo-atual").hidden = ligado;
+  $("perfil-campo-codigo").hidden = !ligado;
+  $("perfil-senha-atual").required = !ligado;
+  $("perfil-senha-atual").value = "";
+  if (!ligado) pararEsperaCodigoPerfil();
+}
+
+function pararEsperaCodigoPerfil() {
+  if (perfilEsperaCodigo) { clearInterval(perfilEsperaCodigo); perfilEsperaCodigo = null; }
+  const b = $("btn-perfil-enviar-codigo");
+  b.disabled = false;
+  b.textContent = perfilCodigoEnviado ? "Enviar um novo código" : "Enviar código por e-mail";
+}
+
+async function aoEnviarCodigoPerfil() {
+  const b = $("btn-perfil-enviar-codigo");
+  b.disabled = true;
+  statusPerfil("senha", "Enviando o código…");
+  try {
+    const r = await chamarUsuarioAuth("GET", null, "/reauthenticate");
+    if (r.status === 401) return sair("Sua sessão expirou. Entre novamente.");
+    if (r.status === 429) { b.disabled = false; return statusPerfil("senha", "Aguarde um pouco antes de pedir outro código.", true); }
+    if (r.status >= 300) { b.disabled = false; return statusPerfil("senha", "Não foi possível enviar o código agora. Tente de novo.", true); }
+    perfilCodigoEnviado = true;
+    statusPerfil("senha", "Enviamos um código para o e-mail da sua conta" + (perfilEmailAtual ? " (" + perfilEmailAtual + ")" : "") + ". Ele vale por poucos minutos.");
+    $("perfil-codigo").focus();
+    let falta = 60;
+    b.textContent = "Enviar um novo código (" + falta + " s)";
+    perfilEsperaCodigo = setInterval(() => {
+      falta -= 1;
+      if (falta <= 0) return pararEsperaCodigoPerfil();
+      b.textContent = "Enviar um novo código (" + falta + " s)";
+    }, 1000);
+  } catch (e) {
+    b.disabled = false;
+    if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
+    statusPerfil("senha", MSG_SEM_SERVIDOR_PERFIL, true);
   }
 }
 
@@ -189,4 +268,11 @@ function ligarEventosPerfil() {
   $("perfil-dados").addEventListener("submit", aoSalvarDadosPerfil);
   $("perfil-senha").addEventListener("submit", aoAlterarSenhaPerfil);
   $("perfil-ver-senha").addEventListener("change", alternarVerSenhas);
+  $("btn-perfil-esqueci").addEventListener("click", () => { statusPerfil("senha", ""); definirModoCodigo(true); });
+  $("btn-perfil-lembrei").addEventListener("click", () => { statusPerfil("senha", ""); definirModoCodigo(false); });
+  $("btn-perfil-enviar-codigo").addEventListener("click", aoEnviarCodigoPerfil);
+  $("perfil-email").addEventListener("input", () => {
+    const mudou = $("perfil-email").value.trim().toLowerCase() !== perfilEmailAtual.toLowerCase() && $("perfil-email").value.trim() !== "";
+    $("perfil-campo-senha-email").hidden = !mudou;
+  });
 }

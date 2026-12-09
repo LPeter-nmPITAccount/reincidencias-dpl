@@ -22,7 +22,30 @@
       <label for="senha">Senha</label>
       <input id="senha" name="senha" type="password" autocomplete="current-password" required>
       <p id="erro-login" class="erro" role="alert" hidden></p>
+      <p id="aviso-login" class="aviso" role="status" hidden></p>
       <button id="btn-entrar" type="submit" class="primario">Entrar</button>
+      <button id="btn-esqueci" type="button" class="link-btn">Esqueci minha senha</button>
+    </form>
+
+    <form id="form-recuperar" class="cartao login" autocomplete="off" hidden>
+      <img class="logo logo-login" src="assets/logo-dpl.png" alt="DPL Construções" width="150" height="110">
+      <h1>Recuperar senha</h1>
+      <p class="muted tagline">Enviamos um código para o seu e-mail. Você digita o código aqui, sem clicar em link nenhum.</p>
+      <label for="rec-email">E-mail</label>
+      <input id="rec-email" type="email" maxlength="254" autocomplete="username" required>
+      <div id="rec-etapa2" hidden>
+        <label for="rec-codigo">Código recebido por e-mail</label>
+        <input id="rec-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*">
+        <label for="rec-nova">Nova senha</label>
+        <input id="rec-nova" type="password" autocomplete="new-password" minlength="10">
+        <label for="rec-confirma">Repita a nova senha</label>
+        <input id="rec-confirma" type="password" autocomplete="new-password" minlength="10">
+        <p class="muted pequeno">Mínimo de 10 caracteres. Uma frase longa vale mais que uma senha curta cheia de símbolos.</p>
+      </div>
+      <p id="rec-status" class="aviso" role="status" aria-live="polite"></p>
+      <button id="btn-rec-enviar" type="submit" class="primario">Enviar código</button>
+      <button id="btn-rec-reenviar" type="button" class="link-btn" hidden>Enviar um novo código</button>
+      <button id="btn-rec-voltar" type="button" class="link-btn">Voltar ao login</button>
     </form>
   </main>
 
@@ -819,6 +842,11 @@
               <small id="perfil-email-info" class="muted">Ao trocar, enviamos um link de confirmação. O e-mail antigo continua valendo até você confirmar.</small>
             </div>
           </div>
+          <div id="perfil-campo-senha-email" class="campo" hidden>
+            <label for="perfil-senha-email">Senha atual (para trocar o e-mail)</label>
+            <input id="perfil-senha-email" type="password" autocomplete="current-password">
+            <small class="muted">Pedimos a senha para que ninguém troque o seu e-mail numa tela deixada aberta.</small>
+          </div>
           <p id="perfil-dados-status" class="envio-status" role="status" aria-live="polite"></p>
           <div class="acoes">
             <button id="btn-perfil-dados" type="submit" class="primario">Salvar dados</button>
@@ -828,9 +856,18 @@
         <form id="perfil-senha" class="cartao envio" autocomplete="off">
           <h2>Alterar senha</h2>
           <div class="editor-grade">
-            <div class="campo">
+            <div class="campo" id="perfil-campo-atual">
               <label for="perfil-senha-atual">Senha atual</label>
               <input id="perfil-senha-atual" type="password" autocomplete="current-password" required>
+              <button id="btn-perfil-esqueci" type="button" class="link-btn">Não lembro a senha atual</button>
+            </div>
+            <div class="campo" id="perfil-campo-codigo" hidden>
+              <label for="perfil-codigo">Código enviado ao seu e-mail</label>
+              <input id="perfil-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*">
+              <div class="acoes">
+                <button id="btn-perfil-enviar-codigo" type="button" class="secundario">Enviar código por e-mail</button>
+                <button id="btn-perfil-lembrei" type="button" class="link-btn">Lembrei a senha atual</button>
+              </div>
             </div>
             <div class="campo">
               <label for="perfil-senha-nova">Nova senha</label>
@@ -924,6 +961,7 @@
   <script src="js/lib/estrutura.js"></script>
   <script src="js/nucleo.js"></script>
   <script src="js/login.js"></script>
+  <script src="js/recuperacao.js"></script>
   <script src="js/menu.js"></script>
   <script src="js/telas/acompanhamento.js"></script>
   <script src="js/telas/importacoes.js"></script>

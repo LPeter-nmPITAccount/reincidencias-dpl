@@ -531,3 +531,13 @@ input[type="text"], input[type="time"] { background: var(--card); border: 1px so
   #tela-painel.recolhida .mu-botao { justify-content: center; padding: 8px 0; }
 }
 .lateral[hidden] { display: none; }
+
+/* Recuperar senha e botões em forma de link */
+.link-btn { display: block; width: 100%; min-height: 36px; margin-top: 8px; padding: 4px 6px; border: 0; background: transparent; color: var(--teal); font-size: .88rem; text-align: center; text-decoration: underline; box-shadow: none; }
+.link-btn:hover:not(:disabled) { border: 0; filter: brightness(1.15); }
+.link-btn[hidden] { display: none; }
+.campo .link-btn { width: auto; text-align: left; padding-left: 0; }
+.aviso { min-height: 1.4em; margin: 10px 0 0; font-size: .9rem; }
+.aviso[hidden] { display: none; }
+.aviso.erro { color: var(--erro); }
+.pequeno { font-size: .8rem; margin: 6px 0 0; }

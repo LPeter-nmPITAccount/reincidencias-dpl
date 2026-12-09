@@ -114,6 +114,7 @@ function ligarEventos() {
   $("btn-backup").addEventListener("click", aoBaixarBackup);
   ligarEventosPerfil();
   ligarEventosMenuUsuario();
+  ligarEventosRecuperacao();
   $("eq-de").addEventListener("change", desarmarPassar);
   $("eq-para").addEventListener("change", desarmarPassar);
   $("btn-pes-nova").addEventListener("click", () => abrirEditorPessoa(null));
@@ -174,6 +175,9 @@ function ligarEventos() {
 }
 
 async function iniciar() {
+  // Link antigo de e-mail do Supabase: o endereço volta com tokens no #. Tira da barra antes de qualquer coisa
+  // (a recuperação agora é por código digitado na página, não por link).
+  if (/access_token|refresh_token|error_code|type=recovery/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
   ligarEventos();
   montarFiltroSituacao();
   sessao = lerSessao();
