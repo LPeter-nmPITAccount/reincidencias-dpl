@@ -53,9 +53,16 @@ async function aoEnviarLogin(ev) {
 }
 
 async function carregarEu() {
-  const r = await consultar(
-    "/rest/v1/pessoas?select=nome,ativo,papeis(nome,ve_painel,pode_subir_arquivo)&auth_user_id=eq." + encodeURIComponent(sessao.user_id)
-  );
+  const filtro = "&auth_user_id=eq." + encodeURIComponent(sessao.user_id);
+  const papeis = "papeis(nome,ve_painel,pode_subir_arquivo)";
+  let r;
+  try {
+    r = await consultar("/rest/v1/pessoas?select=nome,nome_exibicao,ativo," + papeis + filtro);
+  } catch (e) {
+    // Migração 047 ainda não aplicada: a coluna nome_exibicao não existe. Entra sem ela em vez de travar o login.
+    if (e.message !== "http-400") throw e;
+    r = await consultar("/rest/v1/pessoas?select=nome,ativo," + papeis + filtro);
+  }
   return r && r[0] ? r[0] : null;
 }
 
@@ -73,7 +80,7 @@ async function iniciarPainel() {
     mostrar("tela-sem-permissao");
     return;
   }
-  perfilEu = { nome: eu.nome, papel: papel.nome };
+  perfilEu = { nome: eu.nome_exibicao || eu.nome, papel: papel.nome };
   mostrarUsuarioNoTopo();
   ehAdmin = !!papel.pode_subir_arquivo;
   $("f-inativas-rotulo").hidden = !ehAdmin;   // só o administrador consulta as OEs encerradas no Único

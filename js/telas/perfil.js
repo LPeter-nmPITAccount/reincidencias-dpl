@@ -134,7 +134,7 @@ async function aoSalvarDadosPerfil(ev) {
   } catch (e) {
     if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
     const msg = e.message === "falta-migracao"
-      ? "A troca de nome ainda não foi ativada no banco (falta rodar a migração 046). Fale com o administrador."
+      ? "A troca de nome ainda não foi ativada no banco (falta rodar a migração 047). Fale com o administrador."
       : MSG_SEM_SERVIDOR_PERFIL;
     statusPerfil("dados", feito.concat(msg).join(" "), true);
   } finally {

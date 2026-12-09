@@ -1,0 +1,17 @@
+# Segredos e configuracao local
+.env
+.env.*
+*.pem
+*.key
+
+# Vercel / dependencias / sistema
+.vercel/
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Dados operacionais (nunca versionar)
+*.xlsx
+*.xls
+*.csv
+*.pbix
