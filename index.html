@@ -47,6 +47,22 @@
       <button id="btn-rec-reenviar" type="button" class="link-btn" hidden>Enviar um novo código</button>
       <button id="btn-rec-voltar" type="button" class="link-btn">Voltar ao login</button>
     </form>
+
+    <form id="form-mfa" class="cartao login" autocomplete="off" hidden>
+      <img class="logo logo-login" src="assets/logo-dpl.png" alt="DPL Construções" width="150" height="110">
+      <h1>Verificação em duas etapas</h1>
+      <p id="mfa-texto" class="muted tagline"></p>
+      <div id="mfa-cadastro" hidden>
+        <img id="mfa-qr" class="mfa-qr" alt="QR Code para o aplicativo autenticador" width="180" height="180">
+        <p class="muted pequeno">Sem câmera? No aplicativo, escolha digitar a chave e use esta:</p>
+        <code id="mfa-segredo" class="mfa-segredo"></code>
+      </div>
+      <label for="mfa-codigo">Código de 6 números do aplicativo</label>
+      <input id="mfa-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required>
+      <p id="mfa-status" class="aviso" role="status" aria-live="polite"></p>
+      <button id="btn-mfa-confirmar" type="submit" class="primario">Confirmar</button>
+      <button id="btn-mfa-sair" type="button" class="link-btn">Sair</button>
+    </form>
   </main>
 
   <!-- Sem permissão -->
@@ -885,6 +901,29 @@
             <button id="btn-perfil-senha" type="submit" class="primario">Alterar senha</button>
           </div>
         </form>
+
+        <section id="perfil-mfa" class="cartao envio" hidden aria-labelledby="perfil-mfa-titulo">
+          <h2 id="perfil-mfa-titulo">Verificação em duas etapas</h2>
+          <p class="muted">Protege a conta de administrador: além da senha, o painel pede o código do aplicativo autenticador. Cadastre mais de um aparelho para não ficar trancado se perder o celular.</p>
+          <ul id="perfil-mfa-lista" class="mfa-lista"></ul>
+          <form id="perfil-mfa-novo" autocomplete="off" hidden>
+            <img id="perfil-mfa-qr" class="mfa-qr" alt="QR Code para o aplicativo autenticador" width="180" height="180">
+            <p class="muted pequeno">Sem câmera? No aplicativo, escolha digitar a chave e use esta:</p>
+            <code id="perfil-mfa-segredo" class="mfa-segredo"></code>
+            <div class="campo">
+              <label for="perfil-mfa-codigo">Código de 6 números do aplicativo</label>
+              <input id="perfil-mfa-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*">
+            </div>
+            <div class="acoes">
+              <button type="submit" class="primario">Confirmar aparelho</button>
+              <button id="btn-mfa-cancelar" type="button" class="secundario">Cancelar</button>
+            </div>
+          </form>
+          <p id="perfil-mfa-status" class="envio-status" role="status" aria-live="polite"></p>
+          <div class="acoes">
+            <button id="btn-mfa-adicionar" type="button" class="secundario">Adicionar aparelho</button>
+          </div>
+        </section>
       </div>
 
       <div id="vista-importacoes" hidden>
@@ -962,6 +1001,7 @@
   <script src="js/nucleo.js"></script>
   <script src="js/login.js"></script>
   <script src="js/recuperacao.js"></script>
+  <script src="js/mfa.js"></script>
   <script src="js/menu.js"></script>
   <script src="js/telas/acompanhamento.js"></script>
   <script src="js/telas/importacoes.js"></script>

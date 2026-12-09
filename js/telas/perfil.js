@@ -68,12 +68,14 @@ function limparPerfil() {
   alternarVerSenhas();
   statusPerfil("dados", "");
   statusPerfil("senha", "");
+  limparMfaPerfil();
 }
 
 async function carregarPerfil() {
   statusPerfil("dados", "");
   statusPerfil("senha", "");
   if (perfilEu) $("perfil-nome").value = perfilEu.nome;
+  carregarMfaPerfil();
   try {
     const r = await chamarUsuarioAuth("GET");
     if (r.status === 401) return sair("Sua sessão expirou. Entre novamente.");

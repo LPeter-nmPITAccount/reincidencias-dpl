@@ -14,6 +14,7 @@ function sair(mensagem) {
   fecharEstrutura();
   limparPessoas();
   limparPerfil();
+  fecharMfa();
   fecharMenuUsuario();
   if (temporizador) { clearInterval(temporizador); temporizador = null; }
   $("senha").value = "";
@@ -80,6 +81,8 @@ async function iniciarPainel() {
     mostrar("tela-sem-permissao");
     return;
   }
+  // Administrador só entra no painel com a segunda etapa feita (aal2); o servidor recusa o resto de qualquer jeito
+  if (papel.pode_subir_arquivo && aalDaSessao() !== "aal2") return exigirMfa();
   perfilEu = { nome: eu.nome_exibicao || eu.nome, papel: papel.nome };
   mostrarUsuarioNoTopo();
   ehAdmin = !!papel.pode_subir_arquivo;

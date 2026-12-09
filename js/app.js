@@ -115,6 +115,7 @@ function ligarEventos() {
   ligarEventosPerfil();
   ligarEventosMenuUsuario();
   ligarEventosRecuperacao();
+  ligarEventosMfa();
   $("eq-de").addEventListener("change", desarmarPassar);
   $("eq-para").addEventListener("change", desarmarPassar);
   $("btn-pes-nova").addEventListener("click", () => abrirEditorPessoa(null));

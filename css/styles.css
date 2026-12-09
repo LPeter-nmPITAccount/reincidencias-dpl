@@ -541,3 +541,12 @@ input[type="text"], input[type="time"] { background: var(--card); border: 1px so
 .aviso[hidden] { display: none; }
 .aviso.erro { color: var(--erro); }
 .pequeno { font-size: .8rem; margin: 6px 0 0; }
+
+/* Verificação em duas etapas */
+.mfa-qr { display: block; margin: 10px auto; padding: 8px; border-radius: 8px; background: #fff; }
+.mfa-qr:not([src]) { display: none; }
+.mfa-segredo { display: block; margin: 6px 0 12px; padding: 8px 10px; border-radius: 8px; background: var(--aviso-fundo); font-size: .9rem; word-break: break-all; text-align: center; user-select: all; }
+.mfa-lista { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; }
+.mfa-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+#perfil-mfa { margin-top: 16px; }
+#perfil-mfa-novo[hidden], #mfa-cadastro[hidden] { display: none; }
