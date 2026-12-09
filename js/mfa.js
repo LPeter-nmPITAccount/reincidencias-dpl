@@ -16,6 +16,13 @@ function aalDaSessao() {
   } catch (_) { return "aal1"; }
 }
 
+function erroAuth(r) { return Object.assign(new Error("auth"), { status: r.status, dados: r.dados }); }
+
+// Texto para qualquer falha das etapas do MFA (servidor recusou, sem rede ou erro inesperado)
+function textoErroMfa(e) {
+  return textoErroDe(e) || (e && e.status ? textoErroAuth(e.status, e.dados) : "Não foi possível falar com o servidor. Tente de novo.");
+}
+
 async function mfaListar() {
   const r = await chamarUsuarioAuth("GET");
   if (r.status === 401) throw new Error("sem-sessao");
@@ -30,16 +37,16 @@ async function mfaCadastrar() {
   }
   const nome = "Aparelho " + new Date().toLocaleDateString("pt-BR") + " " + Math.random().toString(36).slice(2, 6);
   const r = await chamarUsuarioAuth("POST", { factor_type: "totp", friendly_name: nome, issuer: "Reincidências DPL" }, "/factors");
-  if (r.status >= 300 || !r.dados.id || !r.dados.totp) throw new Error("http-" + r.status);
+  if (r.status >= 300 || !r.dados.id || !r.dados.totp) throw erroAuth(r);
   return { id: r.dados.id, qr: r.dados.totp.qr_code, segredo: r.dados.totp.secret };
 }
 
 // Desafio + verificação. Dá certo = a sessão nova (aal2) substitui a atual.
 async function mfaConfirmar(id, codigo) {
   const c = await chamarUsuarioAuth("POST", {}, "/factors/" + id + "/challenge");
-  if (c.status >= 300 || !c.dados.id) throw new Error("http-" + c.status);
+  if (c.status >= 300 || !c.dados.id) throw erroAuth(c);
   const v = await chamarUsuarioAuth("POST", { challenge_id: c.dados.id, code: codigo }, "/factors/" + id + "/verify");
-  if (v.status >= 300 || !v.dados.access_token) throw new Error("codigo");
+  if (v.status >= 300 || !v.dados.access_token) throw erroAuth(v);
   guardarTokens(v.dados);
 }
 
@@ -83,7 +90,7 @@ async function exigirMfa() {
     $("mfa-codigo").focus();
   } catch (e) {
     if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
-    sair("Não foi possível preparar a verificação em duas etapas. Tente entrar de novo.");
+    sair("Não foi possível preparar a verificação em duas etapas. " + textoErroMfa(e));
   }
 }
 
@@ -109,7 +116,7 @@ async function aoEnviarMfa(ev) {
     btn.disabled = false;
     if (e.message === "sem-sessao") return sair("Sua sessão expirou. Entre novamente.");
     $("mfa-codigo").value = "";
-    return statusMfa("Código incorreto ou vencido. Espere o próximo código do aplicativo e tente de novo.");
+    return statusMfa(textoErroMfa(e));
   }
   btn.disabled = false;
   fecharMfa();
@@ -153,7 +160,7 @@ async function removerFatorMfa(id, botao) {
   mfaRemoverId = null;
   statusMfaPerfil("Removendo…");
   const r = await chamarUsuarioAuth("DELETE", null, "/factors/" + id);
-  if (r.status >= 300) return statusMfaPerfil("Não foi possível remover (precisa estar com a verificação em duas etapas feita neste login).", true);
+  if (r.status >= 300) return statusMfaPerfil("Não foi possível remover. " + textoErroAuth(r.status, r.dados), true);
   statusMfaPerfil("Aparelho removido.");
   carregarMfaPerfil();
 }
@@ -168,8 +175,8 @@ async function aoAdicionarAparelho() {
     $("perfil-mfa-codigo").value = "";
     $("perfil-mfa-codigo").focus();
     statusMfaPerfil("");
-  } catch (_) {
-    statusMfaPerfil("Não foi possível iniciar o cadastro agora.", true);
+  } catch (e) {
+    statusMfaPerfil("Não foi possível iniciar o cadastro. " + textoErroMfa(e), true);
   }
 }
 
@@ -179,8 +186,8 @@ async function aoConfirmarAparelho(ev) {
   if (!/^\d{6}$/.test(codigo)) return statusMfaPerfil("Digite os 6 números mostrados no aplicativo.", true);
   try {
     await mfaConfirmar(mfaPerfilFatorId, codigo);
-  } catch (_) {
-    return statusMfaPerfil("Código incorreto ou vencido. Espere o próximo código e tente de novo.", true);
+  } catch (e) {
+    return statusMfaPerfil(textoErroMfa(e), true);
   }
   cancelarCadastroMfaPerfil();
   statusMfaPerfil("Aparelho cadastrado.");

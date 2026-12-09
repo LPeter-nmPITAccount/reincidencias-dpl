@@ -38,14 +38,27 @@ async function aoEnviarLogin(ev) {
   const btn = $("btn-entrar");
   btn.disabled = true;
   mostrarErroLogin("");
+  let d;
   try {
-    const d = await chamarAuth("password", { email: $("email").value.trim(), password: $("senha").value });
+    d = await chamarAuth("password", { email: $("email").value.trim(), password: $("senha").value });
+  } catch (e) {
+    // Credencial errada: mensagem única, sem dizer se foi o e-mail ou a senha. Os outros casos têm motivo próprio.
+    const limite = e.message === "auth" && (e.status === 429 || e.status >= 500);
+    mostrarErroLogin(e.message === "rede" ? MSG_SEM_REDE : limite ? textoErroAuth(e.status, e.dados) : "E-mail ou senha incorretos.");
+    sessao = null;
+    salvarSessao();
+    btn.disabled = false;
+    return;
+  }
+  try {
     guardarTokens(d);
     $("senha").value = "";
     await iniciarPainel();
-  } catch (_) {
-    // Mensagem única, sem dizer se foi o e-mail ou a senha
-    mostrarErroLogin("E-mail ou senha incorretos.");
+  } catch (e) {
+    // A senha estava certa; o problema foi depois (permissões, servidor). Não dizer "senha incorreta".
+    mostrarErroLogin(e && e.message === "sem-sessao"
+      ? "Sua sessão expirou. Entre novamente."
+      : "Você entrou, mas não foi possível abrir o painel agora. Tente de novo em instantes. [" + (e && e.message ? e.message : "erro") + "]");
     sessao = null;
     salvarSessao();
   } finally {

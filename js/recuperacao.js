@@ -121,11 +121,7 @@ async function definirNovaSenhaRec() {
     if (!token) return statusRec(v.status === 429 ? "Muitas tentativas. Aguarde um pouco." : "Código inválido ou expirado.", true);
     statusRec("Salvando a nova senha…");
     const u = await authPublico("PUT", "/user", { password: nova }, token);
-    if (u.status === 422) {
-      const c = u.dados && (u.dados.error_code || u.dados.code);
-      return statusRec(c === "same_password" ? "A nova senha precisa ser diferente da anterior." : "O servidor recusou essa senha (fraca ou já vazada). Escolha outra.", true);
-    }
-    if (u.status !== 200) return statusRec("Não foi possível alterar a senha. Peça um novo código.", true);
+    if (u.status !== 200) return statusRec(textoErroAuth(u.status, u.dados) + (u.status === 422 ? "" : " Se continuar, peça um novo código."), true);
     // Encerra todas as sessões da conta (inclusive a desta recuperação): quem tinha a senha antiga é desconectado
     try { await authPublico("POST", "/logout?scope=global", null, token); } catch (_) { /* a senha já foi trocada */ }
     fecharRecuperacao("Senha alterada. Entre com a nova senha.");

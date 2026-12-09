@@ -116,6 +116,12 @@ async function confirmarSenhaAtual(senha) {
   if (aalDaSessao() !== "aal2") guardarTokens(d);
 }
 
+// 400 na conferência = senha atual errada; os demais casos (limite, rede, servidor) têm texto próprio.
+function mensagemConfirmarSenha(e) {
+  if (e && e.message === "auth" && e.status === 400) return "A senha atual está incorreta.";
+  return textoErroDe(e) || MSG_SEM_SERVIDOR_PERFIL;
+}
+
 async function aoSalvarDadosPerfil(ev) {
   ev.preventDefault();
   const nome = $("perfil-nome").value.trim().replace(/\s+/g, " ");
@@ -134,8 +140,8 @@ async function aoSalvarDadosPerfil(ev) {
       // Confirma que quem está na tela sabe a senha: sessão deixada aberta não basta para trocar o e-mail
       try {
         await confirmarSenhaAtual($("perfil-senha-email").value);
-      } catch (_) {
-        return statusPerfil("dados", "A senha atual está incorreta.", true);
+      } catch (e) {
+        return statusPerfil("dados", mensagemConfirmarSenha(e), true);
       }
     }
     if (mudouNome) {
@@ -147,12 +153,8 @@ async function aoSalvarDadosPerfil(ev) {
     if (mudouEmail) {
       const r = await chamarUsuarioAuth("PUT", { email });
       if (r.status === 401) return sair("Sua sessão expirou. Entre novamente.");
-      if (r.status === 429) {
-        statusPerfil("dados", feito.concat("Muitas tentativas de troca de e-mail. Aguarde alguns minutos e tente de novo.").join(" "), true);
-        return;
-      }
       if (r.status !== 200) {
-        statusPerfil("dados", feito.concat("Não foi possível trocar o e-mail (ele pode já estar em uso ou ser inválido).").join(" "), true);
+        statusPerfil("dados", feito.concat("Não foi possível trocar o e-mail. " + textoErroAuth(r.status, r.dados)).join(" "), true);
         return;
       }
       feito.push("Enviamos um e-mail de confirmação para " + email + ". O login só muda depois de você confirmar.");
@@ -194,21 +196,14 @@ async function aoAlterarSenhaPerfil(ev) {
       // Confirma que quem está na tela sabe a senha atual (sessão esquecida aberta não basta para trocá-la)
       try {
         await confirmarSenhaAtual(atual);
-      } catch (_) {
-        return statusPerfil("senha", "A senha atual está incorreta.", true);
+      } catch (e) {
+        return statusPerfil("senha", mensagemConfirmarSenha(e), true);
       }
     }
     statusPerfil("senha", "Salvando…");
     const r = await chamarUsuarioAuth("PUT", perfilModoCodigo ? { password: nova, nonce: codigo } : { password: nova });
     if (r.status === 401) return sair("Sua sessão expirou. Entre novamente.");
-    if (r.status === 422 || r.status === 400) {
-      const c = String((r.dados && (r.dados.error_code || r.dados.code)) || "");
-      if (/reauth|nonce/.test(c)) return statusPerfil("senha", "Código inválido ou expirado. Peça um novo.", true);
-      return statusPerfil("senha", c === "same_password"
-        ? "A nova senha precisa ser diferente da atual."
-        : "O servidor recusou essa senha (fraca ou já vazada). Escolha outra.", true);
-    }
-    if (r.status !== 200) return statusPerfil("senha", "Não foi possível alterar a senha. Tente de novo.", true);
+    if (r.status !== 200) return statusPerfil("senha", textoErroAuth(r.status, r.dados), true);
     // Desconecta as outras sessões da conta (outros navegadores/aparelhos); esta continua
     let outras = true;
     try { outras = (await chamarUsuarioAuth("POST", null, "/logout?scope=others")).status < 300; } catch (_) { outras = false; }
@@ -249,8 +244,7 @@ async function aoEnviarCodigoPerfil() {
   try {
     const r = await chamarUsuarioAuth("GET", null, "/reauthenticate");
     if (r.status === 401) return sair("Sua sessão expirou. Entre novamente.");
-    if (r.status === 429) { b.disabled = false; return statusPerfil("senha", "Aguarde um pouco antes de pedir outro código.", true); }
-    if (r.status >= 300) { b.disabled = false; return statusPerfil("senha", "Não foi possível enviar o código agora. Tente de novo.", true); }
+    if (r.status >= 300) { b.disabled = false; return statusPerfil("senha", "Não foi possível enviar o código. " + textoErroAuth(r.status, r.dados), true); }
     perfilCodigoEnviado = true;
     statusPerfil("senha", "Enviamos um código para o e-mail da sua conta" + (perfilEmailAtual ? " (" + perfilEmailAtual + ")" : "") + ". Ele vale por poucos minutos.");
     $("perfil-codigo").focus();

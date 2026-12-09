@@ -47,14 +47,66 @@ function guardarTokens(d) {
   salvarSessao();
 }
 
+// Erros do Auth chegam como Error("auth") com .status e .dados (código e mensagem do servidor);
+// falha de rede chega como Error("rede"). Use textoErroDe(e) para virar texto na tela.
 async function chamarAuth(grant, corpo) {
-  const resp = await fetch(CFG.SUPABASE_URL + "/auth/v1/token?grant_type=" + grant, {
-    method: "POST",
-    headers: { apikey: CFG.SUPABASE_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify(corpo),
-  });
-  if (!resp.ok) throw new Error("auth");
+  let resp;
+  try {
+    resp = await fetch(CFG.SUPABASE_URL + "/auth/v1/token?grant_type=" + grant, {
+      method: "POST",
+      headers: { apikey: CFG.SUPABASE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(corpo),
+    });
+  } catch (_) {
+    throw new Error("rede");
+  }
+  if (!resp.ok) {
+    let dados = {};
+    try { dados = await resp.json(); } catch (_) { /* resposta sem corpo */ }
+    throw Object.assign(new Error("auth"), { status: resp.status, dados });
+  }
   return resp.json();
+}
+
+const MSG_SEM_REDE = "Sem conexão com o servidor. Confira a internet e tente de novo.";
+
+const MSG_ERRO_AUTH = {
+  invalid_credentials: "E-mail ou senha incorretos.",
+  weak_password: "O servidor recusou essa senha por ser fraca ou já vazada em outros sites. Escolha outra, mais longa e menos comum.",
+  same_password: "A nova senha precisa ser diferente da atual.",
+  insufficient_aal: "Esta ação exige a verificação em duas etapas nesta sessão. Saia, entre de novo e confirme o código do aplicativo.",
+  reauthentication_needed: "Por segurança, confirme com o código enviado ao seu e-mail (use \"Não lembro a senha atual\").",
+  reauthentication_not_valid: "Código inválido ou expirado. Peça um novo.",
+  otp_expired: "Código expirado. Peça um novo.",
+  mfa_verification_failed: "Código incorreto ou vencido. Espere o próximo código do aplicativo e tente de novo.",
+  mfa_challenge_expired: "O pedido de código venceu. Tente de novo.",
+  over_request_rate_limit: "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.",
+  over_email_send_rate_limit: "Muitos e-mails pedidos em pouco tempo. Aguarde alguns minutos.",
+  email_exists: "Esse e-mail já está em uso por outra conta.",
+  email_address_invalid: "Esse e-mail não é aceito. Confira o endereço.",
+  session_expired: "Sua sessão expirou. Entre novamente.",
+  session_not_found: "Sua sessão expirou. Entre novamente.",
+  validation_failed: "Os dados enviados não foram aceitos. Confira e tente de novo.",
+};
+
+// Resposta de erro do Auth -> frase clara em português + código técnico entre colchetes (ajuda a achar a causa).
+function textoErroAuth(status, dados) {
+  const c = String((dados && (dados.error_code || dados.code)) || "");
+  let t = MSG_ERRO_AUTH[c];
+  if (!t) {
+    if (status === 429) t = "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.";
+    else if (status >= 500) t = "O servidor de login está com problema. Tente de novo em instantes.";
+    else if (status === 403) t = "O servidor recusou esta ação para a sua sessão.";
+    else t = "O servidor recusou o pedido.";
+  }
+  return t + " [" + (c || "http " + status) + "]";
+}
+
+// Erro lançado por chamarAuth (ou pelas etapas do MFA) -> texto; null se não for desse tipo.
+function textoErroDe(e) {
+  if (e && e.message === "rede") return MSG_SEM_REDE;
+  if (e && e.message === "auth") return textoErroAuth(e.status, e.dados);
+  return null;
 }
 
 async function garantirSessao() {
@@ -62,7 +114,8 @@ async function garantirSessao() {
   if (sessao.expires_at - agora() > 60) return;
   try {
     guardarTokens(await chamarAuth("refresh_token", { refresh_token: sessao.refresh_token }));
-  } catch (_) {
+  } catch (e) {
+    if (e && e.message === "rede") throw e;   // sem internet não é sessão vencida: não desloga
     throw new Error("sem-sessao");
   }
 }
