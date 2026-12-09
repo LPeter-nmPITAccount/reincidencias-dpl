@@ -13,6 +13,7 @@ function sair(mensagem) {
   fecharEnvio();
   fecharEstrutura();
   limparPessoas();
+  limparPerfil();
   if (temporizador) { clearInterval(temporizador); temporizador = null; }
   $("senha").value = "";
   mostrarErroLogin(mensagem || "");
@@ -71,8 +72,8 @@ async function iniciarPainel() {
     mostrar("tela-sem-permissao");
     return;
   }
-  $("usuario").textContent = eu.nome + " (" + papel.nome + ")";
-  $("saudacao").textContent = saudacao(eu.nome);
+  perfilEu = { nome: eu.nome, papel: papel.nome };
+  mostrarUsuarioNoTopo();
   ehAdmin = !!papel.pode_subir_arquivo;
   $("f-inativas-rotulo").hidden = !ehAdmin;   // só o administrador consulta as OEs encerradas no Único
   // Coordenador, gerente e supervisor também veem a aba Respostas (o supervisor, só das equipes dele)

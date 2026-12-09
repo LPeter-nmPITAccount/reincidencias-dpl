@@ -493,3 +493,10 @@ input[type="text"], input[type="time"] { background: var(--card); border: 1px so
 #cfg-form .editor-grade { align-items: start; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 #cfg-form .editor-grade > .check { align-self: center; }
 #cfg-motivos-titulo ~ .acoes { margin: 14px 0 20px; }
+
+/* Meu perfil */
+.usuario-link { text-decoration: none; border-radius: 6px; padding: 2px 4px; }
+.usuario-link:hover, .usuario-link:focus-visible { text-decoration: underline; }
+#vista-perfil .cartao { max-width: 760px; margin-bottom: 16px; }
+#vista-perfil .editor-grade { align-items: start; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+#vista-perfil .check { margin-top: 8px; }

@@ -2,9 +2,9 @@
 // Faz parte da página: os arquivos compartilham as mesmas funções e variáveis (veja a ordem no index.html).
 "use strict";
 
-const VISTAS = ["acompanhamento", "respostas", "pessoas", "equipes", "horarios", "configuracoes", "diagnostico", "importacoes"];
+const VISTAS = ["acompanhamento", "respostas", "pessoas", "equipes", "horarios", "configuracoes", "diagnostico", "importacoes", "perfil"];
 
-const ROTULO_VISTA = { acompanhamento: "Acompanhamento", respostas: "Respostas", pessoas: "Pessoas", equipes: "Equipes", horarios: "Horários de envio", configuracoes: "Configurações", diagnostico: "Diagnóstico", importacoes: "Importações" };
+const ROTULO_VISTA = { acompanhamento: "Acompanhamento", respostas: "Respostas", pessoas: "Pessoas", equipes: "Equipes", horarios: "Horários de envio", configuracoes: "Configurações", diagnostico: "Diagnóstico", importacoes: "Importações", perfil: "Meu perfil" };
 
 // A tela vem do endereço (#/pessoas, #/equipes...): F5, "voltar" e links funcionam
 function rotaAtual() {
@@ -129,6 +129,7 @@ function mostrarVista(nome, focar) {
   if (nome === "configuracoes") carregarConfig();
   if (nome === "diagnostico") { carregarPessoas(); rodarDiagnostico(); }
   if (nome === "importacoes") carregarImportacoes();
+  if (nome === "perfil") carregarPerfil();
   if (focar) {
     const titulo = document.querySelector("#vista-" + nome + " h1");
     if (titulo) titulo.focus({ preventScroll: true });
@@ -139,7 +140,7 @@ function mostrarVista(nome, focar) {
 function aplicarRota(focar) {
   if ($("tela-painel").hidden) return;
   let nome = rotaAtual();
-  if (!ehAdmin && nome !== "acompanhamento" && !(nome === "respostas" && podeRespostas)) {   // só o administrador vê as outras telas
+  if (!ehAdmin && nome !== "acompanhamento" && nome !== "perfil" && !(nome === "respostas" && podeRespostas)) {   // só o administrador vê as outras telas
     nome = "acompanhamento";
     history.replaceState(null, "", "#/acompanhamento");
   }

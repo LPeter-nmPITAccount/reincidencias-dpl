@@ -112,6 +112,7 @@ function ligarEventos() {
   $("btn-diag-msg").addEventListener("click", aoTestarMensagem);
   $("btn-diag-chat").addEventListener("click", aoVerificarChat);
   $("btn-backup").addEventListener("click", aoBaixarBackup);
+  ligarEventosPerfil();
   $("eq-de").addEventListener("change", desarmarPassar);
   $("eq-para").addEventListener("change", desarmarPassar);
   $("btn-pes-nova").addEventListener("click", () => abrirEditorPessoa(null));
