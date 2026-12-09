@@ -111,3 +111,4 @@ function saudacao(nome) {
   const bonito = primeiro ? primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase() : "";
   return periodo + (bonito ? ", " + bonito : "") + "! 👋";
 }
+//
