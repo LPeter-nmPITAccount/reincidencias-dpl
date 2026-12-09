@@ -14,6 +14,7 @@ function sair(mensagem) {
   fecharEstrutura();
   limparPessoas();
   limparPerfil();
+  fecharMenuUsuario();
   if (temporizador) { clearInterval(temporizador); temporizador = null; }
   $("senha").value = "";
   mostrarErroLogin(mensagem || "");
@@ -82,6 +83,8 @@ async function iniciarPainel() {
   for (const g of document.querySelectorAll("#abas .grupo")) g.dataset.oculto = !ehAdmin && g.dataset.grupo !== "operacao" ? "1" : "";
   filtrarMenu();
   $("lateral").hidden = !menuVisivel;
+  $("tela-painel").classList.toggle("com-lateral", menuVisivel);   // com a lateral, nome, tema e Sair ficam no menu do rodapé
+  $("mu-config").hidden = !ehAdmin;
   $("btn-menu").hidden = !menuVisivel;
   if (!menuVisivel) fecharMenu();
   mostrar("tela-painel");

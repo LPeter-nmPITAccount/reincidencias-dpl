@@ -500,3 +500,34 @@ input[type="text"], input[type="time"] { background: var(--card); border: 1px so
 #vista-perfil .cartao { max-width: 760px; margin-bottom: 16px; }
 #vista-perfil .editor-grade { align-items: start; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 #vista-perfil .check { margin-top: 8px; }
+
+/* Menu do usuário (rodapé da lateral) */
+.com-lateral .topo-direita { display: none; }
+.lateral { display: flex; flex-direction: column; }
+.lateral-interna { width: 100%; }
+.menu-usuario { position: sticky; bottom: 12px; margin-top: auto; padding-top: 12px; background: var(--card); }
+.mu-botao { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 10px; border: 1px solid var(--linha); border-radius: 12px;
+  background: var(--bg); color: var(--txt); text-align: left; }
+.mu-botao:hover, .mu-botao[aria-expanded="true"] { border-color: var(--teal); }
+.mu-botao.ativo { box-shadow: inset 3px 0 0 var(--teal); }
+.mu-avatar { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--teal-fundo); color: var(--teal); font-weight: 800; font-size: .9rem; }
+.mu-textos { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.mu-nome { font-weight: 700; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mu-papel { font-size: .78rem; color: var(--muted); text-transform: capitalize; }
+.mu-seta { flex: none; width: 16px; height: 16px; color: var(--muted); transition: transform .15s; }
+.mu-botao[aria-expanded="true"] .mu-seta { transform: rotate(180deg); }
+.menu-usuario-pop { position: absolute; left: 0; bottom: calc(100% - 4px); z-index: 50; width: 244px; max-width: calc(100vw - 24px); padding: 6px;
+  background: var(--card); border: 1px solid var(--linha); border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .28); }
+.menu-usuario-pop[hidden] { display: none; }
+.mu-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 8px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--txt); font-size: .95rem; text-align: left; }
+.mu-item:hover, .mu-item:focus-visible { background: var(--bg); }
+.mu-item svg { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.mu-item[hidden] { display: none; }
+.mu-tema { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; padding: 4px 10px; }
+.mu-rotulo { font-size: .95rem; }
+.mu-sep { height: 1px; margin: 4px 6px; background: var(--linha); }
+@media (min-width: 861px) {
+  #tela-painel.recolhida .mu-textos, #tela-painel.recolhida .mu-seta { display: none; }
+  #tela-painel.recolhida .mu-botao { justify-content: center; padding: 8px 0; }
+}
+.lateral[hidden] { display: none; }

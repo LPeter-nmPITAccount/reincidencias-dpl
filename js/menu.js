@@ -116,6 +116,8 @@ function limparBuscaMenu() {
 
 function mostrarVista(nome, focar) {
   fecharMenu();
+  fecharMenuUsuario();
+  $("btn-usuario").classList.toggle("ativo", nome === "perfil" || nome === "configuracoes");
   revelarGrupoDaTela(nome);
   for (const v of VISTAS) $("vista-" + v).hidden = v !== nome;
   for (const b of document.querySelectorAll("#abas button[data-vista]")) {

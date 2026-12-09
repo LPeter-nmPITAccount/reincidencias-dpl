@@ -9,6 +9,18 @@ function mostrarUsuarioNoTopo() {
   if (!perfilEu) return;
   $("usuario").textContent = perfilEu.nome + " (" + perfilEu.papel + ")";
   $("saudacao").textContent = saudacao(perfilEu.nome);
+  $("usu-nome").textContent = perfilEu.nome;
+  $("usu-papel").textContent = perfilEu.papel;
+  $("usu-avatar").textContent = iniciais(perfilEu.nome);
+  $("btn-usuario").title = perfilEu.nome + " (" + perfilEu.papel + ")";
+}
+
+// "Maria da Silva" -> "MS" (primeira e última palavra)
+function iniciais(nome) {
+  const p = String(nome || "").trim().split(/\s+/).filter(Boolean);
+  if (!p.length) return "?";
+  const a = p[0].charAt(0), b = p.length > 1 ? p[p.length - 1].charAt(0) : "";
+  return (a + b).toUpperCase();
 }
 
 function statusPerfil(bloco, texto, erro) {
