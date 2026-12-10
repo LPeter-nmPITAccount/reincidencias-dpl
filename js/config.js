@@ -3,4 +3,7 @@
 window.APP_CONFIG = {
   SUPABASE_URL: "https://aragfgbpoqwemqtebtve.supabase.co",
   SUPABASE_KEY: "sb_publishable_TKHPKIS9BnKSkpI816PJKQ_NyrQtnAK",
+  // Chave do SITE do Cloudflare Turnstile (pública). Vazia = sem CAPTCHA. Só preencha DEPOIS de criar o widget no
+  // Cloudflare, e ligue o CAPTCHA no Supabase (com a chave secreta) logo em seguida. Veja 05-docs/captcha-turnstile.md.
+  TURNSTILE_SITE_KEY: "",
 };

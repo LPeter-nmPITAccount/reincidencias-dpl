@@ -4,6 +4,7 @@
 
 function mostrar(qual) {
   for (const id of ["tela-login", "tela-sem-permissao", "tela-painel"]) $(id).hidden = id !== qual;
+  if (qual === "tela-login") montarCaptcha("captcha-login");   // o contêiner precisa estar visível
 }
 
 function sair(mensagem) {
@@ -36,15 +37,18 @@ function mostrarErroLogin(texto) {
 async function aoEnviarLogin(ev) {
   ev.preventDefault();
   const btn = $("btn-entrar");
-  btn.disabled = true;
   mostrarErroLogin("");
+  const cap = corpoCaptcha("captcha-login");
+  if (cap === null) return mostrarErroLogin(MSG_CAPTCHA_PENDENTE);
+  btn.disabled = true;
   let d;
   try {
-    d = await chamarAuth("password", { email: $("email").value.trim(), password: $("senha").value });
+    d = await chamarAuth("password", Object.assign({ email: $("email").value.trim(), password: $("senha").value }, cap));
   } catch (e) {
     // Credencial errada: mensagem única, sem dizer se foi o e-mail ou a senha. Os outros casos têm motivo próprio.
     const limite = e.message === "auth" && (e.status === 429 || e.status >= 500);
-    mostrarErroLogin(e.message === "rede" ? MSG_SEM_REDE : limite ? textoErroAuth(e.status, e.dados) : "E-mail ou senha incorretos.");
+    const captcha = e.message === "auth" && ehErroCaptcha(e.status, e.dados);
+    mostrarErroLogin(e.message === "rede" ? MSG_SEM_REDE : captcha ? MSG_CAPTCHA_FALHOU : limite ? textoErroAuth(e.status, e.dados) : "E-mail ou senha incorretos.");
     sessao = null;
     salvarSessao();
     btn.disabled = false;

@@ -75,6 +75,7 @@ async function carregarPerfil() {
   statusPerfil("dados", "");
   statusPerfil("senha", "");
   if (perfilEu) $("perfil-nome").value = perfilEu.nome;
+  montarCaptcha("captcha-perfil-senha");
   carregarMfaPerfil();
   try {
     const r = await chamarUsuarioAuth("GET");
@@ -111,13 +112,17 @@ async function salvarNome(nome) {
 
 // Confere a senha atual no servidor. A sessão nova que volta é guardada só se a atual não tiver passado pela
 // verificação em duas etapas: trocar uma sessão aal2 (senha + código) por uma só de senha derrubaria o administrador.
-async function confirmarSenhaAtual(senha) {
-  const d = await chamarAuth("password", { email: perfilEmailAtual, password: senha });
+async function confirmarSenhaAtual(senha, idCaptcha) {
+  const cap = corpoCaptcha(idCaptcha);
+  if (cap === null) throw new Error("captcha-pendente");
+  const d = await chamarAuth("password", Object.assign({ email: perfilEmailAtual, password: senha }, cap));
   if (aalDaSessao() !== "aal2") guardarTokens(d);
 }
 
 // 400 na conferência = senha atual errada; os demais casos (limite, rede, servidor) têm texto próprio.
 function mensagemConfirmarSenha(e) {
+  if (e && e.message === "captcha-pendente") return MSG_CAPTCHA_PENDENTE;
+  if (e && e.message === "auth" && ehErroCaptcha(e.status, e.dados)) return MSG_CAPTCHA_FALHOU;
   if (e && e.message === "auth" && e.status === 400) return "A senha atual está incorreta.";
   return textoErroDe(e) || MSG_SEM_SERVIDOR_PERFIL;
 }
@@ -139,7 +144,7 @@ async function aoSalvarDadosPerfil(ev) {
     if (mudouEmail) {
       // Confirma que quem está na tela sabe a senha: sessão deixada aberta não basta para trocar o e-mail
       try {
-        await confirmarSenhaAtual($("perfil-senha-email").value);
+        await confirmarSenhaAtual($("perfil-senha-email").value, "captcha-perfil-email");
       } catch (e) {
         return statusPerfil("dados", mensagemConfirmarSenha(e), true);
       }
@@ -195,7 +200,7 @@ async function aoAlterarSenhaPerfil(ev) {
       statusPerfil("senha", "Conferindo a senha atual…");
       // Confirma que quem está na tela sabe a senha atual (sessão esquecida aberta não basta para trocá-la)
       try {
-        await confirmarSenhaAtual(atual);
+        await confirmarSenhaAtual(atual, "captcha-perfil-senha");
       } catch (e) {
         return statusPerfil("senha", mensagemConfirmarSenha(e), true);
       }
@@ -277,5 +282,6 @@ function ligarEventosPerfil() {
   $("perfil-email").addEventListener("input", () => {
     const mudou = $("perfil-email").value.trim().toLowerCase() !== perfilEmailAtual.toLowerCase() && $("perfil-email").value.trim() !== "";
     $("perfil-campo-senha-email").hidden = !mudou;
+    if (mudou) montarCaptcha("captcha-perfil-email");
   });
 }

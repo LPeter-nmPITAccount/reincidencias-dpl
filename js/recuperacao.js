@@ -67,6 +67,7 @@ function abrirRecuperacao() {
   mostrarAvisoLogin("");
   $("form-login").hidden = true;
   $("form-recuperar").hidden = false;
+  montarCaptcha("captcha-rec");
   $("rec-email").focus();
 }
 
@@ -82,11 +83,14 @@ function fecharRecuperacao(mensagem) {
 async function pedirCodigoRec() {
   const email = $("rec-email").value.trim().toLowerCase();
   if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return statusRec("Informe um e-mail válido.", true);
+  const cap = corpoCaptcha("captcha-rec");
+  if (cap === null) return statusRec(MSG_CAPTCHA_PENDENTE, true);
   const btn = $("btn-rec-enviar");
   btn.disabled = true;
   statusRec("Enviando…");
   try {
-    const r = await authPublico("POST", "/recover", { email });
+    const r = await authPublico("POST", "/recover", Object.assign({ email }, cap));
+    if (captchaAtivo() && r.status >= 400 && r.status < 500 && r.status !== 429) return statusRec(MSG_CAPTCHA_FALHOU, true);
     if (r.status === 429) return statusRec("Aguarde um pouco antes de pedir outro código.", true);
     if (r.status >= 500 || r.status === 0) return statusRec("Não foi possível enviar agora. Tente de novo em instantes.", true);
     // Resposta igual exista o e-mail ou não: não revela quem tem cadastro

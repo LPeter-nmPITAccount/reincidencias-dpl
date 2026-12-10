@@ -536,6 +536,8 @@ input[type="text"], input[type="time"] { background: var(--card); border: 1px so
 .link-btn { display: block; width: 100%; min-height: 36px; margin-top: 8px; padding: 4px 6px; border: 0; background: transparent; color: var(--teal); font-size: .88rem; text-align: center; text-decoration: underline; box-shadow: none; }
 .link-btn:hover:not(:disabled) { border: 0; filter: brightness(1.15); }
 .link-btn[hidden] { display: none; }
+.captcha { display: flex; justify-content: center; margin: 10px 0 4px; }
+.captcha:empty { display: none; }
 .campo .link-btn { width: auto; text-align: left; padding-left: 0; }
 .aviso { min-height: 1.4em; margin: 10px 0 0; font-size: .9rem; }
 .aviso[hidden] { display: none; }

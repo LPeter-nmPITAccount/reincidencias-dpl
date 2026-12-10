@@ -80,6 +80,7 @@ const MSG_ERRO_AUTH = {
   otp_expired: "Código expirado. Peça um novo.",
   mfa_verification_failed: "Código incorreto ou vencido. Espere o próximo código do aplicativo e tente de novo.",
   mfa_challenge_expired: "O pedido de código venceu. Tente de novo.",
+  captcha_failed: "A verificação de segurança falhou. Tente de novo.",
   over_request_rate_limit: "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.",
   over_email_send_rate_limit: "Muitos e-mails pedidos em pouco tempo. Aguarde alguns minutos.",
   email_exists: "Esse e-mail já está em uso por outra conta.",

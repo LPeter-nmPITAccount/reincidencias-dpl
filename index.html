@@ -21,6 +21,7 @@
       <input id="email" name="email" type="email" autocomplete="username" required>
       <label for="senha">Senha</label>
       <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+      <div id="captcha-login" class="captcha"></div>
       <p id="erro-login" class="erro" role="alert" hidden></p>
       <p id="aviso-login" class="aviso" role="status" hidden></p>
       <button id="btn-entrar" type="submit" class="primario">Entrar</button>
@@ -42,6 +43,7 @@
         <input id="rec-confirma" type="password" autocomplete="new-password" minlength="10">
         <p class="muted pequeno">Mínimo de 10 caracteres. Uma frase longa vale mais que uma senha curta cheia de símbolos.</p>
       </div>
+      <div id="captcha-rec" class="captcha"></div>
       <p id="rec-status" class="aviso" role="status" aria-live="polite"></p>
       <button id="btn-rec-enviar" type="submit" class="primario">Enviar código</button>
       <button id="btn-rec-reenviar" type="button" class="link-btn" hidden>Enviar um novo código</button>
@@ -870,6 +872,7 @@
             <label for="perfil-senha-email">Senha atual (para trocar o e-mail)</label>
             <input id="perfil-senha-email" type="password" autocomplete="current-password">
             <small class="muted">Pedimos a senha para que ninguém troque o seu e-mail numa tela deixada aberta.</small>
+            <div id="captcha-perfil-email" class="captcha"></div>
           </div>
           <p id="perfil-dados-status" class="envio-status" role="status" aria-live="polite"></p>
           <div class="acoes">
@@ -904,6 +907,7 @@
             </div>
           </div>
           <label class="check"><input id="perfil-ver-senha" type="checkbox"> Mostrar as senhas</label>
+          <div id="captcha-perfil-senha" class="captcha"></div>
           <p id="perfil-senha-status" class="envio-status" role="status" aria-live="polite"></p>
           <div class="acoes">
             <button id="btn-perfil-senha" type="submit" class="primario">Alterar senha</button>
@@ -1008,6 +1012,7 @@
   <script src="js/lib/export.js"></script>
   <script src="js/lib/estrutura.js"></script>
   <script src="js/nucleo.js"></script>
+  <script src="js/captcha.js"></script>
   <script src="js/login.js"></script>
   <script src="js/recuperacao.js"></script>
   <script src="js/mfa.js"></script>
