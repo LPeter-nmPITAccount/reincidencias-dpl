@@ -76,12 +76,14 @@ function ligarEventos() {
     clearTimeout(esperaEq);
     esperaEq = setTimeout(() => { eqFiltros.busca = ev.target.value; eqPagina = 1; desenharEquipes(); }, 150);
   });
-  $("eq-f-fiscal").addEventListener("change", (ev) => { eqFiltros.fiscal = ev.target.value; eqPagina = 1; desenharEquipes(); });
+  for (const papel of PAPEIS_VINCULO) {
+    $("eq-f-" + papel).addEventListener("change", (ev) => { eqFiltros[papel] = ev.target.value; eqPagina = 1; desenharEquipes(); });
+  }
   $("eq-f-tipo").addEventListener("change", (ev) => { eqFiltros.tipo = ev.target.value; eqPagina = 1; desenharEquipes(); });
   $("eq-f-processo").addEventListener("change", (ev) => { eqFiltros.processo = ev.target.value; eqPagina = 1; desenharEquipes(); });
   $("eq-f-inativas").addEventListener("change", (ev) => { eqFiltros.inativas = ev.target.checked; eqPagina = 1; desenharEquipes(); });
   $("btn-eq-limpar").addEventListener("click", () => {
-    eqFiltros.busca = ""; eqFiltros.fiscal = ""; eqFiltros.tipo = ""; eqFiltros.processo = ""; eqFiltros.situacao = ""; eqFiltros.inativas = false;
+    eqFiltros.busca = ""; eqFiltros.fiscal = ""; eqFiltros.supervisor = ""; eqFiltros.coordenador = ""; eqFiltros.tipo = ""; eqFiltros.processo = ""; eqFiltros.situacao = ""; eqFiltros.inativas = false;
     $("eq-f-busca").value = ""; $("eq-f-inativas").checked = false;
     eqPagina = 1;
     desenharEquipes();

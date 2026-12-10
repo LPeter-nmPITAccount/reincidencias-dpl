@@ -19,7 +19,7 @@ let eqPagina = 1;
 
 let eqPassarArmado = null;
 
-const eqFiltros = { busca: "", fiscal: "", tipo: "", processo: "", situacao: "", inativas: false };
+const eqFiltros = { busca: "", fiscal: "", supervisor: "", coordenador: "", tipo: "", processo: "", situacao: "", inativas: false };
 
 function pertenceSituacaoEq(e, sit) {
   if (sit === "sem_fiscal") return !e.fiscal;
@@ -29,12 +29,14 @@ function pertenceSituacaoEq(e, sit) {
   return true;
 }
 
-// Aplica busca, fiscal e "inativas" (a situação é aplicada depois, para os contadores)
+// Aplica busca, fiscal, supervisor, coordenador e "inativas" (a situação é aplicada depois, para os contadores)
 function baseEquipes() {
   const q = normalizar(eqFiltros.busca);
   return equipesDados.filter((e) => {
     if (!eqFiltros.inativas && e.ativo === false) return false;
-    if (eqFiltros.fiscal && !(e.fiscal && e.fiscal.id === eqFiltros.fiscal)) return false;
+    for (const papel of PAPEIS_VINCULO) {
+      if (eqFiltros[papel] && !(e[papel] && e[papel].id === eqFiltros[papel])) return false;
+    }
     if (eqFiltros.tipo === "__sem__") { if (e.tipo_equipe) return false; }
     else if (eqFiltros.tipo && e.tipo_equipe !== eqFiltros.tipo) return false;
     if (eqFiltros.processo === "__sem__") { if (e.processo_equipe) return false; }
@@ -71,12 +73,12 @@ function rotuloPessoa(p) {
   return p.nome + (p.matricula ? " (" + p.matricula + ")" : "") + (p.ativo ? "" : " (inativo)");
 }
 
-function montarFiltroFiscalEq() {
-  const sel = $("eq-f-fiscal");
-  sel.replaceChildren(opcao("", "Todos os fiscais"));
-  for (const p of pessoasDoPapel("fiscal")) sel.appendChild(opcao(p.id, rotuloPessoa(p)));
-  sel.value = [...sel.options].some((o) => o.value === eqFiltros.fiscal) ? eqFiltros.fiscal : "";
-  eqFiltros.fiscal = sel.value;
+function montarFiltroPessoaEq(papel) {
+  const sel = $("eq-f-" + papel);
+  sel.replaceChildren(opcao("", "Todos os " + ROTULO_PLURAL[papel].toLowerCase()));
+  for (const p of pessoasDoPapel(papel)) sel.appendChild(opcao(p.id, rotuloPessoa(p)));
+  sel.value = [...sel.options].some((o) => o.value === eqFiltros[papel]) ? eqFiltros[papel] : "";
+  eqFiltros[papel] = sel.value;
 }
 
 // Tipo e processo vêm do cadastro (Total Consolidado). Vazio = ainda sem reimportar a estrutura.
@@ -164,7 +166,7 @@ function celulaResponsavel(e, papel) {
 function desenharEquipes() {
   const base = baseEquipes();
   desenharResumoEq(base);
-  montarFiltroFiscalEq();
+  for (const papel of PAPEIS_VINCULO) montarFiltroPessoaEq(papel);
   montarFiltroCadastroEq("eq-f-tipo", "tipo_equipe", "tipo", "Todos os tipos");
   montarFiltroCadastroEq("eq-f-processo", "processo_equipe", "processo", "Todos os processos");
   desenharPassarEq();
