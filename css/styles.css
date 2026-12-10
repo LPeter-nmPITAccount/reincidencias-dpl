@@ -550,3 +550,12 @@ input[type="text"], input[type="time"] { background: var(--card); border: 1px so
 .mfa-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 #perfil-mfa { margin-top: 16px; }
 #perfil-mfa-novo[hidden], #mfa-cadastro[hidden] { display: none; }
+
+/* Resumo da importação (reincidentes antes -> depois) */
+.resumo-import { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: var(--teal-fundo); }
+.resumo-import[hidden] { display: none; }
+.resumo-titulo { margin: 0 0 6px; font-size: 1.05rem; }
+.resumo-titulo.subiu strong { color: var(--erro); }
+.resumo-titulo.desceu strong { color: var(--lamp-resolvido); }
+.resumo-lista { margin: 0; padding-left: 18px; font-size: .92rem; }
+.resumo-alerta { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--erro-fundo); color: var(--erro); font-size: .9rem; }

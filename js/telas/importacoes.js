@@ -37,6 +37,8 @@ function statusEnvio(texto, erro) {
 }
 
 function limparPrevia() {
+  $("envio-resumo").replaceChildren();
+  $("envio-resumo").hidden = true;
   $("envio-previa").replaceChildren();
   $("envio-previa").hidden = true;
   $("envio-semfiscal").hidden = true;
@@ -192,6 +194,54 @@ function mostrarPrevia(d) {
   }
 }
 
+// Resumo do que mudou na importação (campos vêm da função SQL, migração 050)
+function plural(n, um, varios) { return n + " " + (n === 1 ? um : varios); }
+
+function mostrarResumoImportacao(d) {
+  const cont = $("envio-resumo");
+  cont.replaceChildren();
+  if (typeof d.reinc_antes !== "number" || typeof d.reinc_depois !== "number") { cont.hidden = true; return; }
+
+  const dif = d.reinc_depois - d.reinc_antes;
+  const sinal = dif > 0 ? "+" : dif < 0 ? "−" : "";
+  const tendencia = dif > 0 ? "subiu" : dif < 0 ? "desceu" : "igual";
+  // Queda brusca não é "boa notícia": o título fica neutro e o aviso vermelho abaixo chama a atenção
+  const quedaBrusca = d.reinc_antes >= 10 && d.reinc_depois <= d.reinc_antes * 0.7;
+  const titulo = el("p", "resumo-titulo " + (quedaBrusca ? "igual" : tendencia));
+  titulo.append(
+    "Reincidentes ativas: ", el("strong", "", d.reinc_antes + " → " + d.reinc_depois),
+    dif === 0 ? " (sem mudança)" : " (" + sinal + Math.abs(dif) + ")"
+  );
+  cont.appendChild(titulo);
+
+  const linhas = [];
+  if (d.novas) linhas.push(plural(d.novas, "ocorrência nova", "ocorrências novas") + " no arquivo.");
+  if (d.voltaram) linhas.push(plural(d.voltaram, "ocorrência voltou", "ocorrências voltaram") + " (estavam encerradas e reapareceram).");
+  if (d.inativadas) {
+    linhas.push(plural(d.inativadas, "ocorrência saiu", "ocorrências saíram") + " do arquivo (encerradas no Único)" +
+      (d.saiu_reincidentes ? ", sendo " + plural(d.saiu_reincidentes, "reincidente", "reincidentes") : "") + ".");
+  }
+  if (d.saiu_com_card_aberto) {
+    linhas.push(plural(d.saiu_com_card_aberto, "tinha card sem resposta", "tinham card sem resposta") + ": não serão mais cobradas.");
+  }
+  if (d.saiu_com_pendencia) {
+    linhas.push(plural(d.saiu_com_pendencia, "tinha pendência registrada", "tinham pendência registrada") + ": saem da lista de pendências.");
+  }
+  if (!linhas.length) linhas.push("Nenhuma ocorrência entrou, voltou ou saiu em relação à importação anterior.");
+  const ul = el("ul", "resumo-lista");
+  for (const t of linhas) ul.appendChild(el("li", "", t));
+  cont.appendChild(ul);
+
+  // Queda grande costuma ser arquivo incompleto ou filtrado errado: pede conferência antes de confiar
+  if (quedaBrusca) {
+    const pct = Math.round((1 - d.reinc_depois / d.reinc_antes) * 100);
+    cont.appendChild(el("p", "resumo-alerta",
+      "Queda de " + pct + "% nas reincidentes. Confira se o arquivo do Único está completo (sem filtro) antes de confiar neste número. " +
+      "Se estiver errado, a importação pode ser desfeita (função desfazer_ultima_importacao no banco)."));
+  }
+  cont.hidden = false;
+}
+
 async function concluirEnvio(d) {
   pendente = null;
   podeConfirmar = false;
@@ -200,6 +250,7 @@ async function concluirEnvio(d) {
     "Importação concluída: " + d.total_linhas + " ocorrências (" + d.novas + " novas, " + d.atualizadas +
     " atualizadas), " + d.total_reincidentes + " reincidentes e " + d.inativadas + " encerradas no Único (não vieram no arquivo)."
   );
+  mostrarResumoImportacao(d);
   carregarImportacoes();
   await atualizar();
 }
